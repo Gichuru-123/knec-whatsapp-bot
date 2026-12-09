@@ -15,9 +15,9 @@ test('governance inventory classifies every article, source and active menu hook
   const data = load();
   const result = validateGovernance(data);
   assert.equal(data.articles.length, 33);
-  assert.equal(data.sources.length, 17);
+  assert.equal(data.sources.length, 19);
   assert.equal(data.readiness.services.length, 33);
-  assert.equal(data.sourceDecisions.decisions.length, 17);
+  assert.equal(data.sourceDecisions.decisions.length, 19);
   assert.equal([...result.mappings.values()].flat().length, 32);
 });
 
@@ -84,13 +84,16 @@ test('certification range remains an open project-owner proposal with both sourc
 test('QMIS guide evidence is distinct from live applicability and account access', () => {
   const data = load();
   const article = data.articles.find(item => item.id === 'qmis-navigation');
-  assert.equal(article.claims.length, 17);
+  assert.equal(article.claims.length, 18);
   assert.ok(article.claims.every(claim => claim.evidence_status === 'supported' && claim.citations.length));
+  assert.ok(article.claims.some(claim => claim.id === 'current-public-login' && /public entry page only/i.test(claim.text)));
   assert.ok(article.claims.some(claim => claim.id === 'status-tracking' && /do not provide a complete glossary/i.test(claim.text)));
-  assert.ok(article.unresolved_questions.some(item => /live QMIS portal/i.test(item)));
+  assert.ok(article.unresolved_questions.some(item => /authenticated QMIS home/i.test(item)));
   assert.ok(article.unresolved_questions.some(item => /cannot access/i.test(item)));
   assert.ok(!data.conflicts.conflicts.some(item => item.id === 'qmis-current-workflow'));
   assert.equal(data.readiness.services.find(item => item.article_id === 'qmis-navigation').status, 'source_checked');
+  assert.equal(data.sourceDecisions.decisions.find(item => item.source_id === 'qmis-live-login-2026').classification, 'current');
+  assert.equal(data.sourceDecisions.decisions.find(item => item.source_id === 'qmis-live-registration-2026').classification, 'current');
   assert.equal(data.sourceDecisions.content_use_decisions[0].authority, 'project_owner');
 });
 

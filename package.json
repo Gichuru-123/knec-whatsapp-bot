@@ -20,7 +20,10 @@
     "kb:report": "node scripts/kb-report.js",
     "kb:coverage": "node scripts/kb-coverage.js",
     "kb:procedures": "node scripts/kb-procedures.js",
-    "kb:governance": "node scripts/kb-governance.js"
+    "kb:governance": "node scripts/kb-governance.js",
+    "feedback:list": "node scripts/feedback-report.js list",
+    "feedback:show": "node scripts/feedback-report.js show",
+    "feedback:stats": "node scripts/feedback-report.js stats"
   },
   "dependencies": {
     "ajv": "8.20.0",

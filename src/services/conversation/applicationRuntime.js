@@ -8,6 +8,8 @@ const { ConversationResponseWorker } = require('./responseWorker');
 const { ConversationRuntime } = require('./conversationRuntime');
 const logger = require('../../logger');
 const { createConversationIdentity } = require('../messaging/conversationIdentity');
+const { openRecipient } = require('../messaging/recipientRoute');
+const { FeedbackStore } = require('../../repository/feedbackStore');
 
 async function createConversationApplicationRuntime(settings, { senderFactory = createConversationSender } = {}) {
   if (!settings.delivery || !settings.conversation?.enabled || settings.nodeEnv !== 'development' ||
@@ -19,20 +21,26 @@ async function createConversationApplicationRuntime(settings, { senderFactory = 
   try {
     await new DeliveryStore(pool).health();
     const store = new ConversationSessionStore(pool, { ttlSeconds: settings.conversation.ttlSeconds });
-    const conversationService = new ConversationService({ store });
+    const feedbackStore = new FeedbackStore({ dailyLimit: settings.feedback.dailyLimit });
+    const conversationService = new ConversationService({ store, feedbackStore,
+      feedbackOptions: { privacyNoticeVersion: settings.feedback.privacyNoticeVersion,
+        maxDescriptionLength: settings.feedback.maxDescriptionLength,
+        knowledgePreviewEnabled: settings.feedback.knowledgePreviewEnabled } });
     const recipientByConversation = new Map(settings.twilio.recipients.map(participant => [
       createConversationIdentity({ secret: settings.delivery.secret, version: settings.delivery.version,
         accountSid: settings.twilio.accountSid, sender: settings.twilio.from, participant }), participant
     ]));
     const responseWorker = settings.twilio.liveSendEnabled
       ? new ConversationResponseWorker({ store, send: senderFactory(settings.twilio),
-        recipientForConversation: conversationId => recipientByConversation.get(conversationId),
-        messagesPerParticipant: settings.conversation.messagesPerParticipant })
+        recipientForClaim: claim => claim.route_token
+          ? openRecipient({ secret: settings.delivery.secret, accountSid: claim.account_sid, token: claim.route_token })
+          : recipientByConversation.get(claim.conversation_id) })
       : null;
     const service = new ConversationRuntime({ service: conversationService, store,
       worker: responseWorker || { tick: async () => false }, accountSid: settings.twilio.accountSid,
       sender: settings.twilio.from, participants: settings.twilio.recipients,
       recipientByConversation, openParticipants: settings.twilio.openSandboxParticipants,
+      knowledgePreviewReviewers: settings.twilio.knowledgePreviewReviewers,
       secret: settings.delivery.secret, version: settings.delivery.version });
 
     const schedule = () => {

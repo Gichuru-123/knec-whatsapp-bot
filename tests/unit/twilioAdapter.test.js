@@ -113,6 +113,48 @@ test('Twilio normalizes text with receipt seconds and discards media, empty cont
   }
 });
 
+test('Twilio normalizes verified quick replies by stable payload and rejects malformed payloads', () => {
+  const adapter = new Adapter({ settings, now: () => 1700000000123 });
+  const normalized = adapter.normalizeInboundPayload(fields({ Body: 'Examinations', ButtonText: 'Examinations',
+    ButtonPayload: 'nuru:select:registration', ButtonType: 'REPLY' }));
+  assert.equal(normalized[0].selectionId, 'nuru:select:registration');
+  const accept = adapter.normalizeInboundPayload(fields({ Body: 'Accept & Continue', ButtonText: 'Accept & Continue',
+    ButtonPayload: 'nuru:intake:accept', ButtonType: 'REPLY' }));
+  assert.equal(accept[0].selectionId, 'nuru:intake:accept');
+  const journey = adapter.normalizeInboundPayload(fields({ Body: 'Documented Process', ButtonText: 'Documented Process',
+    ButtonPayload: 'nuru:knowledge:process', ButtonType: 'REPLY' }));
+  assert.equal(journey[0].selectionId, 'nuru:knowledge:process');
+  const next = adapter.normalizeInboundPayload(fields({ Body: 'Next', ButtonText: 'Next',
+    ButtonPayload: 'nuru:knowledge-nav:biodata-amendment:meaning:next', ButtonType: 'REPLY' }));
+  assert.equal(next[0].selectionId, 'nuru:knowledge-nav:biodata-amendment:meaning:next');
+  const topics = adapter.normalizeInboundPayload(fields({ Body: 'All Topics', ButtonText: 'All Topics',
+    ButtonPayload: 'nuru:knowledge-nav:qmis-navigation:service-choice:topics', ButtonType: 'REPLY' }));
+  assert.equal(topics[0].selectionId, 'nuru:knowledge-nav:qmis-navigation:service-choice:topics');
+  for (const payload of ['nuru:command:admin', 'registration', 'nuru:select:../root',
+    'nuru:knowledge-nav:biodata-amendment:meaning:delete', 'nuru:knowledge-nav:../root:meaning:next']) {
+    assert.throws(() => adapter.normalizeInboundPayload(fields({ ButtonText: 'Choice', ButtonPayload: payload, ButtonType: 'REPLY' })),
+      { code: 'TWILIO_INVALID_EVENT' });
+  }
+});
+
+test('Twilio normalizes the verified Sandbox list-picker webhook by ListId', () => {
+  const adapter = new Adapter({ settings, now: () => 1700000000123 });
+  const normalized = adapter.normalizeInboundPayload(fields({ Body: 'nuru:select:queries', MessageType: 'interactive',
+    ListId: 'nuru:select:queries', ListTitle: '📩 Corrections & Compla…',
+    ListDescription: 'Results queries, amendments, recovery and complaints' }));
+  assert.equal(normalized[0].selectionId, 'nuru:select:queries');
+  const back = adapter.normalizeInboundPayload(fields({ Body: 'nuru:command:back', MessageType: 'interactive',
+    ListId: 'nuru:command:back', ListTitle: '↩️ Back', ListDescription: 'Return to the previous menu' }));
+  assert.equal(back[0].selectionId, 'nuru:command:back');
+  for (const overrides of [{ Body: 'Corrections', ListId: 'nuru:select:queries' },
+    { ListId: 'nuru:select:../root' }, { MessageType: 'text' }, { ListTitle: '' },
+    { ButtonPayload: 'nuru:select:queries', ButtonText: 'Corrections', ButtonType: 'REPLY' }]) {
+    assert.throws(() => adapter.normalizeInboundPayload(fields({ Body: 'nuru:select:queries', MessageType: 'interactive',
+      ListId: 'nuru:select:queries', ListTitle: 'Corrections', ListDescription: 'Choose', ...overrides })),
+    { code: 'TWILIO_INVALID_EVENT' });
+  }
+});
+
 test('Twilio callback identity is direction-aware, unknown labels are discarded, errors are numeric', () => {
   const adapter = new Adapter({ settings, now: () => 1700000000123 });
   const callback = { AccountSid: env.TWILIO_ACCOUNT_SID, MessageSid: SID, From: env.TWILIO_WHATSAPP_FROM, To: env.TWILIO_TEST_RECIPIENT, MessageStatus: 'delivered' };

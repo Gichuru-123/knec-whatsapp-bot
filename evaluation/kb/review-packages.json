@@ -178,6 +178,7 @@
         ]
       },
       "source_ids": [
+      "charter-2026",
         "equation-2025"
       ],
       "supported_claims": [
@@ -218,7 +219,9 @@
         "fee": [
           "foreign-equation:fee"
         ],
-        "timeline": [],
+      "timeline": [
+        "foreign-equation:processing-clock"
+      ],
         "exception": [
           "foreign-equation:additional-evidence",
           "foreign-equation:recipient"

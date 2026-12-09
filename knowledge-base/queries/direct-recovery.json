@@ -6,7 +6,7 @@
   "title": "Direct Recovery of Examination Documents",
   "description": "Draft public-service guidance; review questions must be resolved before publication.",
   "language": "en",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "status": "draft",
   "verification_status": "source_checked",
   "visibility": "public",
@@ -80,7 +80,7 @@
     {
       "id": "service-boundary",
       "kind": "exception",
-      "text": "Direct recovery concerns missing or spoilt examination documents. A person who lost a certificate after receiving it must be routed to the separate Examination Results Certification Letter service, not promised a recovered or replacement certificate through this article.",
+      "text": "Direct recovery concerns missing or spoilt examination documents. A person who lost a certificate after receiving it must be routed to the separate Certification Letter (Lost Certificate) service, not promised a recovered or replacement certificate through this article.",
       "evidence_status": "supported",
       "citations": [{"source_id":"qmis-manual-2018","source_sha256":"4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181","locator":"PDF p6 sections2.4(v) and2.4(viii)"}]
     }

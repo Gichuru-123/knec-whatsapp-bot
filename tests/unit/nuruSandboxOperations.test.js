@@ -30,7 +30,7 @@ test('startup fails closed around account, sender, database, dependencies, dupli
   assert.match(start, /Port 3000 is already in use/);
   assert.match(start, /ngrok tunnel is already running but is not owned/);
   for (const setting of ['TWILIO_MODE', 'TWILIO_DELIVERY_ENABLED', 'TWILIO_CONVERSATION_ENABLED',
-    'TWILIO_LIVE_SEND_ENABLED', 'TWILIO_SANDBOX_MESSAGES_PER_PARTICIPANT']) assert.match(start, new RegExp(setting));
+    'TWILIO_LIVE_SEND_ENABLED']) assert.match(start, new RegExp(setting));
   assert.doesNotMatch(start, /db:migrate|migrate-db/);
 });
 
@@ -45,12 +45,13 @@ test('shutdown targets recorded PIDs and status distinguishes local readiness fr
   assert.match(check, /manual Console check required/);
 });
 
-test('50-response policy is per participant and duplicate safety remains covered by executable integration tests', () => {
+test('open Sandbox participants have no application cap and duplicate safety remains covered', () => {
   const config = fs.readFileSync(path.join(root, 'src/config/index.js'), 'utf8');
   const worker = fs.readFileSync(path.join(root, 'src/services/conversation/responseWorker.js'), 'utf8');
   const integration = fs.readFileSync(path.join(root, 'tests/integration/conversationMultiRecipient.test.js'), 'utf8');
-  assert.match(config, /TWILIO_SANDBOX_MESSAGES_PER_PARTICIPANT/);
-  assert.match(worker, /messagesPerParticipant/);
-  assert.match(integration, /allows 50 responses per participant, blocks the 51st/);
+  assert.doesNotMatch(config, /TWILIO_SANDBOX_MESSAGES_PER_PARTICIPANT/);
+  assert.doesNotMatch(worker, /messagesPerParticipant/);
+  assert.match(integration, /no application message cap/);
+  assert.match(integration, /encrypted routes survive worker reconstruction/);
   assert.match(integration, /duplicate\.duplicate, true/);
 });

@@ -1,5 +1,7 @@
 # Project documentation and phase status
 
+> **Current checkpoint, 9 December 2026:** See [Phase 5 progress and operational checkpoint](phase5-progress-checkpoint.md). Earlier dated statements below document historical positions and should not be read as current status.
+
 > Current consolidated status: [Phase 2 handover](phase2-kb-handover.md). Dated checkpoints below retain the history of this work.
 
 > Phase 5 foundation: [conversation foundation](phase5-conversation-foundation.md). The audited menu/session/outbox slice is merged; development migration and offline runtime startup are verified. Live menu evidence and approved-answer integration remain open.

@@ -3,6 +3,7 @@ const https = require('node:https');
 const http = require('node:http');
 const twilio = require('twilio');
 const { randomInt } = require('node:crypto');
+const { createHash } = require('node:crypto');
 const { DIAGNOSTIC_REPLY } = require('./deliveryService');
 
 // A fresh client/outcome is owned by each send. Neither provider response bodies
@@ -95,8 +96,55 @@ function createSender(settings, options) {
 }
 
 function createConversationSender(settings, options) {
-  return createRestrictedSender(settings,
+  const textSender = createRestrictedSender(settings,
     text => typeof text === 'string' && text.length >= 1 && text.length <= 1600, options);
+  const contentClient = options?.contentClient || twilio(settings.accountSid, settings.authToken, { autoRetry: false, logLevel: 'silent' });
+  const cache = new Map();
+  const now = options?.now || Date.now;
+  const sleep = options?.sleep || (ms => new Promise(resolve => setTimeout(resolve, ms)));
+  let nextSendAt = 0;
+  async function throttle() {
+    const delay = Math.max(0, nextSendAt - now());
+    if (delay) await sleep(delay);
+    nextSendAt = now() + 3000;
+  }
+  async function interactive(to, payload) {
+    const source = payload.interactive;
+    if (!source || !['list', 'quick-reply'].includes(source.kind)) return { kind: 'failed' };
+    const key = createHash('sha256').update(JSON.stringify(source)).digest('hex');
+    let sid = cache.get(key);
+    try {
+      if (!sid) {
+        const type = source.kind === 'list'
+          ? { 'twilio/list-picker': { body: source.body, button: source.button, items: source.items }, 'twilio/text': { body: payload.fallbackText } }
+          : { 'twilio/quick-reply': { body: source.body, actions: source.actions.map(action => ({ type: 'QUICK_REPLY', ...action })) }, 'twilio/text': { body: payload.fallbackText } };
+        const created = await contentClient.content.v1.contents.create({ friendlyName: `nuru_${key.slice(0, 20)}`, language: 'en', types: type });
+        if (!created || !/^HX[0-9a-fA-F]{32}$/.test(created.sid)) return { kind: 'uncertain' };
+        sid = created.sid;
+        cache.set(key, sid);
+      }
+      await throttle();
+      const result = await contentClient.messages.create({ to, from: settings.from, contentSid: sid, statusCallback: settings.status.url });
+      if (result && /^(SM|MM)[0-9a-fA-F]{32}$/.test(result.sid) && ['accepted','queued','sending','sent','delivered','read'].includes(result.status)) {
+        return { kind: 'accepted', messageId: result.sid, status: result.status };
+      }
+      return { kind: 'uncertain' };
+    } catch (error) {
+      return Number.isInteger(error?.status) && error.status >= 400 && error.status < 500 ? { kind: 'failed' } : { kind: 'uncertain' };
+    }
+  }
+  return async (to, payload) => {
+    if (typeof payload === 'string') { await throttle(); return textSender(to, payload); }
+    if (!payload || typeof payload !== 'object' || typeof payload.fallbackText !== 'string' || payload.fallbackText.length < 1 || payload.fallbackText.length > 1600) {
+      throw new Error('Invalid outbound reply');
+    }
+    if (payload.kind === 'text' || !payload.interactive) { await throttle(); return textSender(to, payload.fallbackText); }
+    const result = await interactive(to, payload);
+    if (result.kind !== 'failed') return result;
+    // A known 4xx rejection is pre-acceptance. Unknown outcomes never trigger fallback.
+    await throttle();
+    return textSender(to, payload.fallbackText);
+  };
 }
 
 module.exports = { createSender, createConversationSender };

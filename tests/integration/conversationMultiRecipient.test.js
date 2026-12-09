@@ -8,6 +8,7 @@ const { ConversationService } = require('../../src/services/conversation/convers
 const { ConversationResponseWorker } = require('../../src/services/conversation/responseWorker');
 const { ConversationRuntime } = require('../../src/services/conversation/conversationRuntime');
 const { createConversationIdentity } = require('../../src/services/messaging/conversationIdentity');
+const { openRecipient } = require('../../src/services/messaging/recipientRoute');
 
 test('joined Sandbox participants retain isolated sessions and correctly routed replies', async () => {
   const fixture = await prepareDatabase();
@@ -48,7 +49,7 @@ test('joined Sandbox participants retain isolated sessions and correctly routed 
       return [participant, sessions.rows.find(row => row.conversation_id === id).state.currentNodeId];
     }));
     assert.deepEqual(Object.fromEntries(stateByParticipant), {
-      [participants[0]]: 'registration', [participants[1]]: 'certificates', [participants[2]]: 'verification'
+      [participants[0]]: 'registration', [participants[1]]: 'online-services', [participants[2]]: 'queries'
     });
 
     const duplicate = await runtime.inbound(body(participants[0], '1', 'Hi'), adapter);
@@ -63,13 +64,13 @@ test('joined Sandbox participants retain isolated sessions and correctly routed 
       assert.equal(sends.filter(item => item.to === participant).length, 2);
     }
     assert.equal(sends.filter(item => item.to === additional).length, 1);
-    assert.match(sends[0].body, /Welcome! I'm NURU/);
+    assert.match(sends[0].body.fallbackText, /Welcome! I'm NURU/);
   } finally {
     await fixture.close();
   }
 });
 
-test('Sandbox allows 50 responses per participant, blocks the 51st and does not count duplicates twice', async () => {
+test('Sandbox has no application message cap and encrypted routes survive worker reconstruction', async () => {
   const fixture = await prepareDatabase();
   try {
     const accountSid = 'AC' + '8'.repeat(32);
@@ -82,8 +83,8 @@ test('Sandbox allows 50 responses per participant, blocks the 51st and does not 
     const destinations = new Map();
     const sends = [];
     let sequence = 1;
-    const worker = new ConversationResponseWorker({ store, messagesPerParticipant: 50,
-      recipientForConversation: id => destinations.get(id),
+    let worker = new ConversationResponseWorker({ store,
+      recipientForClaim: claim => openRecipient({ secret, accountSid: claim.account_sid, token: claim.route_token }),
       async send(to) {
         sends.push(to);
         return { kind: 'accepted', messageId: 'SM' + (sequence++).toString(16).padStart(32, '0'), status: 'queued' };
@@ -98,17 +99,23 @@ test('Sandbox allows 50 responses per participant, blocks the 51st and does not 
     const duplicate = await runtime.inbound(message(participants[0], 1), adapter);
     assert.equal(duplicate.duplicate, true);
     await runtime.inbound(message(participants[1], 100), adapter);
+    worker = new ConversationResponseWorker({ store,
+      recipientForClaim: claim => openRecipient({ secret, accountSid: claim.account_sid, token: claim.route_token }),
+      async send(to) {
+        sends.push(to);
+        return { kind: 'accepted', messageId: 'SM' + (sequence++).toString(16).padStart(32, '0'), status: 'queued' };
+      } });
+    runtime.worker = worker;
     while (await runtime.dispatchOne()) { /* drain */ }
 
-    assert.equal(sends.filter(to => to === participants[0]).length, 50);
+    assert.equal(sends.filter(to => to === participants[0]).length, 51);
     assert.equal(sends.filter(to => to === participants[1]).length, 1);
     assert.equal(sends.filter(to => to === participants[2]).length, 0);
     const states = await fixture.pool.query(`SELECT conversation_id,state,count(*)::integer count
       FROM conversation.outbox GROUP BY conversation_id,state`);
     const firstId = createConversationIdentity({ secret, version, accountSid, sender, participant: participants[0] });
     const secondId = createConversationIdentity({ secret, version, accountSid, sender, participant: participants[1] });
-    assert.ok(states.rows.some(row => row.conversation_id === firstId && row.state === 'accepted' && row.count === 50));
-    assert.ok(states.rows.some(row => row.conversation_id === firstId && row.state === 'failed' && row.count === 1));
+    assert.ok(states.rows.some(row => row.conversation_id === firstId && row.state === 'accepted' && row.count === 51));
     assert.ok(states.rows.some(row => row.conversation_id === secondId && row.state === 'accepted' && row.count === 1));
   } finally {
     await fixture.close();

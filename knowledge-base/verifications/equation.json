@@ -6,7 +6,7 @@
   "title": "Equation of Foreign Qualifications",
   "description": "Draft public-service guidance; review questions must be resolved before publication.",
   "language": "en",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "status": "draft",
   "verification_status": "source_checked",
   "visibility": "public",
@@ -97,13 +97,36 @@
     {
       "id": "fee",
       "kind": "fee",
-      "text": "The guideline lists KES 3,480 per letter including registered mail, with an additional KES 928 for email dispatch.",
+      "text": "The 2025 guideline and 2026 charter list KES 3,480 for the equation service and KES 928 for email dispatch; the guideline describes the KES 3,480 charge as including registered mail.",
       "evidence_status": "supported",
       "citations": [
         {
           "source_id": "equation-2025",
           "source_sha256": "b89882318fafeec6e3d1eb1d49d51094a9c7909505f60d45cf90c4a68204023e",
           "locator": "p2 section 2.4"
+        },
+        {
+          "source_id": "charter-2026",
+          "source_sha256": "ede99259c38a3ed9d51ab6ca3479e933abda80c4c3ed9003594196a788726fdc",
+          "locator": "p4 row 14"
+        }
+      ]
+    },
+    {
+      "id": "processing-clock",
+      "kind": "timeline",
+      "text": "The 2026 charter publishes a timeline of 10 working days from receipt of complete, accurate documentation. The 2025 guideline instead starts its 10-working-day period from receipt of payment, so NURU must not promise an exact completion date or silently choose a starting event.",
+      "evidence_status": "unresolved",
+      "citations": [
+        {
+          "source_id": "charter-2026",
+          "source_sha256": "ede99259c38a3ed9d51ab6ca3479e933abda80c4c3ed9003594196a788726fdc",
+          "locator": "p4 row 14"
+        },
+        {
+          "source_id": "equation-2025",
+          "source_sha256": "b89882318fafeec6e3d1eb1d49d51094a9c7909505f60d45cf90c4a68204023e",
+          "locator": "p2 section 6.0"
         }
       ]
     },

@@ -47,3 +47,52 @@ test('restricted SDK transport classifies local responses and never follows redi
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('interactive sender provisions one cached Content asset and submits ContentSid', async () => {
+  const settings = { accountSid: 'AC' + '1'.repeat(32), authToken: 'synthetic-fixture-not-a-secret',
+    from: 'whatsapp:+14155238886', recipients: ['whatsapp:+254700000001'], openSandboxParticipants: true,
+    status: { url: 'https://example.invalid/api/v1/webhook/twilio/status' }, timeoutMs: 200 };
+  const created = [];
+  const sent = [];
+  const contentClient = {
+    content: { v1: { contents: { async create(value) { created.push(value); return { sid: 'HX' + 'a'.repeat(32) }; } } } },
+    messages: { async create(value) { sent.push(value); return { sid: 'SM' + 'b'.repeat(32), status: 'queued' }; } }
+  };
+  let clock = 0;
+  const sender = createConversationSender(settings, { contentClient, now: () => clock, sleep: async ms => { clock += ms; } });
+  const payload = { kind: 'list', fallbackText: '1. Exams', interactive: { kind: 'list', body: 'Choose', button: 'VIEW SERVICES',
+    items: [{ item: 'Exams', id: 'nuru:select:registration', description: 'Open exams' }] } };
+  assert.equal((await sender('whatsapp:+254700000009', payload)).kind, 'accepted');
+  assert.equal((await sender('whatsapp:+254700000009', payload)).kind, 'accepted');
+  assert.equal(created.length, 1);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0].contentSid, 'HX' + 'a'.repeat(32));
+  assert.ok(clock >= 3000);
+});
+
+test('known interactive rejection falls back once while uncertain rejection never sends text', async () => {
+  const settings = { accountSid: 'AC' + '1'.repeat(32), authToken: 'synthetic-fixture-not-a-secret',
+    from: 'whatsapp:+14155238886', recipients: ['whatsapp:+254700000001'], openSandboxParticipants: true,
+    status: { url: 'https://example.invalid/api/v1/webhook/twilio/status' }, timeoutMs: 200 };
+  let textCalls = 0;
+  const server = http.createServer((req, res) => { textCalls++; req.resume(); res.writeHead(201);
+    res.end(JSON.stringify({ account_sid: settings.accountSid, sid: 'SM' + 'c'.repeat(32), status: 'queued' })); });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const payload = { kind: 'list', fallbackText: '1. Exams', interactive: { kind: 'list', body: 'Choose', button: 'VIEW SERVICES',
+    items: [{ item: 'Exams', id: 'nuru:select:registration', description: 'Open exams' }] } };
+  try {
+    const rejected = { content: { v1: { contents: { async create() { const error = new Error(); error.status = 400; throw error; } } } }, messages: {} };
+    const fallback = createConversationSender(settings, { contentClient: rejected, testTarget: `http://127.0.0.1:${server.address().port}`,
+      now: () => 0, sleep: async () => {} });
+    assert.equal((await fallback('whatsapp:+254700000009', payload)).kind, 'accepted');
+    assert.equal(textCalls, 1);
+    const uncertain = { content: { v1: { contents: { async create() { throw new Error(); } } } }, messages: {} };
+    const noFallback = createConversationSender(settings, { contentClient: uncertain, testTarget: `http://127.0.0.1:${server.address().port}`,
+      now: () => 0, sleep: async () => {} });
+    assert.equal((await noFallback('whatsapp:+254700000009', payload)).kind, 'uncertain');
+    assert.equal(textCalls, 1);
+  } finally {
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
+});

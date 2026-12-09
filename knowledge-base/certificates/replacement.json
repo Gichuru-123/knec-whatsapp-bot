@@ -3,10 +3,10 @@
   "id": "cert-replacement",
   "service_id": "cert-replacement",
   "category": "certificates",
-  "title": "Examination Results Certification Letter",
+  "title": "Certification Letter (Lost Certificate)",
   "description": "Draft public-service guidance; review questions must be resolved before publication.",
   "language": "en",
-  "version": "2.5.0",
+  "version": "2.7.0",
   "status": "draft",
   "verification_status": "source_checked",
   "visibility": "public",
@@ -123,7 +123,7 @@
     {
       "id": "timeline-conflict",
       "kind": "timeline",
-      "text": "Processing-time conflict: the guideline says 15 working days after requirements are fulfilled; the charter says 10 after complete, accurate documentation.",
+      "text": "Published processing times conflict: the 2024 guideline says 15 working days after all requirements are fulfilled, while the 2026 charter says 10 working days from receipt of complete, accurate documentation. Pending KNEC confirmation, the project-owner-approved wording is an indicative 10–15 working-day estimate, not a guaranteed completion date; both sources and the unresolved starting event must remain visible.",
       "evidence_status": "unresolved",
       "citations": [
         {
@@ -231,7 +231,7 @@
     }
   ],
   "unresolved_questions": [
-    "Resolve timeline conflict against charter p5 row16.",
+    "Obtain KNEC Archives/Certification confirmation of the proposed indicative 10–15 working-day range and the exact event from which it is counted.",
     "Confirm current portal requirements and legal-name-change edge cases with reviewer.",
     "Section 5.7 instructs deletion and resubmission of a pended application. Verify current portal behavior and payment implications before advising this irreversible action; never generalize to any pending status.",
     "Poster says seven documents without enumerating them; reconcile with the detailed guideline and current portal before giving a universal attachment count."

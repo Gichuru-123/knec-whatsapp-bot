@@ -3,6 +3,7 @@
 const SUPPORTED_NODE_TYPES = new Set([
   'menu',
   'knowledge_hook',
+  'intake_hook',
   'placeholder'
 ]);
 
@@ -125,6 +126,14 @@ function validateBasicNode(node) {
         'Knowledge hook cannot contain children: ' + node.id
       );
     }
+  }
+
+  if (node.type === 'intake_hook') {
+    if (!node.action || node.action.type !== 'feedback_intake' ||
+        !['complaint','feedback'].includes(node.action.submissionType)) {
+      throw new Error('Feedback intake hook requires a valid action: ' + node.id);
+    }
+    if ('children' in node) throw new Error('Feedback intake hook cannot contain children: ' + node.id);
   }
 
   if (node.type === 'placeholder') {

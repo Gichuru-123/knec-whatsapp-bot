@@ -68,19 +68,35 @@ test('Phase 5: response worker does not send a claim it no longer owns', async (
   assert.equal(completions, 0);
 });
 
-test('Sandbox participant limit blocks an over-limit claim before provider contact', async () => {
+test('Sandbox conversation worker imposes no application-level participant message cap', async () => {
   const claim = { id: 'job', conversation_id: 'v1:' + '1'.repeat(64), body: 'not sent' };
   const completions = [];
   let sends = 0;
   const store = {
     async claimOutbox() { return claim; },
     async ownsOutbox() { return true; },
-    async isWithinOutboxLimit(item, limit) { assert.equal(item, claim); assert.equal(limit, 50); return false; },
+    async isWithinOutboxLimit() { throw new Error('legacy cap must not be consulted'); },
     async finishOutbox(item, result) { completions.push([item, result]); }
   };
   const worker = new ConversationResponseWorker({ store, participant: PARTICIPANT,
-    messagesPerParticipant: 50, async send() { sends += 1; } });
+    async send() { sends += 1; return { kind: 'accepted', messageId: 'SM' + 'a'.repeat(32), status: 'queued' }; } });
+  assert.equal(await worker.tick(), true);
+  assert.equal(sends, 1);
+  assert.deepEqual(completions, [[claim, { kind: 'accepted', messageId: 'SM' + 'a'.repeat(32), status: 'queued' }]]);
+});
+
+test('interactive content older than 24 hours is not submitted or replaced by a template', async () => {
+  const claim = { id: 'job-expired', conversation_id: 'v1:' + 'e'.repeat(64),
+    created_at: new Date(0), payload: { kind: 'list', fallbackText: 'menu', interactive: { kind: 'list' } } };
+  let sends = 0;
+  let finished;
+  const store = {
+    async claimOutbox() { return claim; }, async ownsOutbox() { return true; },
+    async isWithinOutboxLimit() { return true; }, async finishOutbox(item, result) { finished = result; }
+  };
+  const worker = new ConversationResponseWorker({ store, participant: 'whatsapp:+254700000001', now: () => 86400000,
+    async send() { sends++; } });
   assert.equal(await worker.tick(), true);
   assert.equal(sends, 0);
-  assert.deepEqual(completions, [[claim, { kind: 'failed' }]]);
+  assert.deepEqual(finished, { kind: 'failed' });
 });

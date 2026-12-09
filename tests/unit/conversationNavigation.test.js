@@ -15,14 +15,26 @@ const {
   normalizeInput,
   validateState,
   renderMenu,
-  handleInput
+  handleInput,
+  resolveInteractiveInput
 } = require('../../src/services/conversation/navigation');
 
-test('Phase 5: menu tree validates and contains 45 nodes', () => {
+test('knowledge navigation controls are bound to the article and currently displayed topic', () => {
+  const state = createInitialState();
+  state.workflow = { kind: 'knowledge_journey', articleId: 'biodata-amendment', view: 'meaning' };
+  assert.strictEqual(resolveInteractiveInput(
+    'nuru:knowledge-nav:biodata-amendment:meaning:next', state), '@knowledge:next');
+  assert.throws(() => resolveInteractiveInput(
+    'nuru:knowledge-nav:biodata-amendment:requirements:next', state), /INVALID_INTERACTIVE_SELECTION/);
+  assert.throws(() => resolveInteractiveInput(
+    'nuru:knowledge-nav:another-article:meaning:next', state), /INVALID_INTERACTIVE_SELECTION/);
+});
+
+test('Phase 5: restructured menu tree validates and contains 47 nodes', () => {
   const index = buildMenuIndex(MENU_TREE);
 
   assert.strictEqual(index.rootId, 'root');
-  assert.strictEqual(index.size(), 45);
+  assert.strictEqual(index.size(), 47);
 });
 
 test('NURU emoji system: every selectable node has one explicit contextual icon', () => {
@@ -48,12 +60,12 @@ test('NURU emoji system: all main categories and deep TVET branches remain navig
     return result;
   };
   assert.strictEqual(journey([1, 1]).response.articleId, 'reg-kcse');
-  assert.strictEqual(journey([2, 1]).response.articleId, 'cert-replacement');
-  assert.strictEqual(journey([3, 1]).response.articleId, 'ver-results');
-  assert.strictEqual(journey([4, 1]).response.articleId, 'results-query');
-  assert.strictEqual(journey([5, 1]).response.articleId, 'qmis-navigation');
-  assert.strictEqual(journey([6, 1]).response.articleId, 'faq-general');
-  assert.strictEqual(journey([7]).response.type, 'placeholder');
+  assert.strictEqual(journey([2, 1, 1]).response.articleId, 'cert-replacement');
+  assert.strictEqual(journey([2, 1, 2]).response.articleId, 'ver-results');
+  assert.strictEqual(journey([2, 3]).response.articleId, 'results-query');
+  assert.strictEqual(journey([2, 6]).response.articleId, 'qmis-navigation');
+  assert.strictEqual(journey([4, 1]).response.articleId, 'faq-general');
+  assert.strictEqual(journey([5]).response.type, 'placeholder');
   assert.strictEqual(journey([1, 6, 2, 1]).response.articleId, 'tvet-business-stage-i');
   assert.strictEqual(journey([1, 6, 3, 1]).response.articleId, 'tvet-technical-artisan');
   assert.strictEqual(journey([1, 6, 4, 1]).response.articleId, 'tvet-series-2026-11');
@@ -71,25 +83,23 @@ test('Phase 5: initial state starts safely at root', () => {
   });
 });
 
-test('Phase 5: root menu exposes eight top-level options', () => {
+test('Phase 5: root menu exposes six coherent top-level options', () => {
   const menu = renderMenu(MENU_TREE);
 
   assert.strictEqual(menu.nodeId, 'root');
-  assert.strictEqual(menu.options.length, 8);
+  assert.strictEqual(menu.options.length, 6);
   assert.strictEqual(menu.commands.back, false);
   assert.strictEqual(menu.commands.mainMenu, true);
   assert.strictEqual(menu.commands.help, true);
   assert.deepStrictEqual(menu.options.map(option => option.title), [
     'Examinations & Registration',
-    'Certificates & Documents',
-    'Results & Qualifications',
-    'Corrections & Complaints',
-    'QMIS & Online Services',
+    'QMIS Applications & Queries',
+    'Complaints & Feedback',
     'Information & Support',
     'ICT Support & Fault Reporting',
     'General Administration (GA) — Coming Soon'
   ]);
-  assert.deepStrictEqual(menu.options.map(option => option.emoji), ['📝', '📄', '🎓', '📩', '🌐', 'ℹ️', '💻', '🏢']);
+  assert.deepStrictEqual(menu.options.map(option => option.emoji), ['📝', '🌐', '📩', 'ℹ️', '💻', '🏢']);
 });
 
 test('Phase 5: supports arbitrary-depth parent-child navigation', () => {
@@ -359,7 +369,7 @@ test('Phase 5: exact menu title may be used as selection', () => {
 
 test('Phase 5: GA is a controlled placeholder only', () => {
   const result = handleInput(
-    '8',
+    '6',
     createInitialState()
   );
 
@@ -375,7 +385,7 @@ test('Phase 5: GA is a controlled placeholder only', () => {
     /General Administration \(GA\)/i
   );
   assert.match(result.response.message, /no report has been submitted/i);
-  assert.match(result.response.message, /no ticket has been generated/i);
+  assert.match(result.response.message, /no reference number has been issued/i);
 
   assert.strictEqual(result.response.returnTo, 'root');
   assert.strictEqual(result.state.currentNodeId, 'root');
@@ -387,14 +397,14 @@ test('Phase 5: GA is a controlled placeholder only', () => {
 });
 
 test('NURU: ICT and GA remain separate safe Coming Soon services', () => {
-  const ict = handleInput('7', createInitialState());
-  const ga = handleInput('8', createInitialState());
+  const ict = handleInput('5', createInitialState());
+  const ga = handleInput('6', createInitialState());
   assert.equal(ict.response.nodeId, 'ict-support');
-  assert.match(ict.response.message, /Ticket creation is not yet available/);
-  assert.match(ict.response.message, /no report has been submitted/);
+  assert.match(ict.response.message, /service is not active yet/i);
+  assert.match(ict.response.message, /no report has been submitted/i);
   assert.equal(ga.response.nodeId, 'general-administration');
-  assert.match(ga.response.message, /facility and maintenance issues/);
-  assert.match(ga.response.message, /no ticket has been generated/);
+  assert.match(ga.response.message, /facility faults/i);
+  assert.match(ga.response.message, /no reference number has been issued/i);
   assert.notEqual(ict.response.message, ga.response.message);
 });
 
@@ -415,8 +425,8 @@ test('Phase 5: corrupt state with unknown node is rejected', () => {
 test('Phase 5: corrupt state with invalid parent-child path is rejected', () => {
   const state = {
     version: STATE_VERSION,
-    currentNodeId: 'verification',
-    path: ['root', 'registration', 'verification'],
+    currentNodeId: 'certificates',
+    path: ['root', 'registration', 'certificates'],
     invalidAttempts: 0
   };
 

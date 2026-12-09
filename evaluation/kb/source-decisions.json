@@ -15,6 +15,7 @@
         "biodata-amendment",
         "cert-replacement",
         "direct-recovery",
+        "foreign-equation",
         "professional-payment-query",
         "public-information",
         "public-complaints",
@@ -163,6 +164,54 @@
       "supersedes": [],
       "outstanding_verification_issues": [
         "The guide explicitly documents the 2018 screens and workflow; confirm whether those labels and sequences still apply to the live portal."
+      ]
+    },
+    {
+      "source_id": "qmis-live-login-2026",
+      "title": "QMIS live public sign-in page",
+      "url": "https://qmis.knec.ac.ke/externalLogin",
+      "classification": "current",
+      "document_date": null,
+      "inspected_on": "2026-12-08",
+      "sha256": "0f9d9c53d8e834476168752d1eb74260896c6ce79b2554cdfc39de3f446a8035",
+      "local_filename": null,
+      "applicable_services": [
+        "qmis-navigation"
+      ],
+      "scope": {
+        "examinations": ["all"],
+        "audiences": ["all"],
+        "years": ["all"],
+        "programmes": [],
+        "series": []
+      },
+      "supersedes": [],
+      "outstanding_verification_issues": [
+        "Establishes current public entry labels only; authenticated service screens, account state and route outcomes were not inspected."
+      ]
+    },
+    {
+      "source_id": "qmis-live-registration-2026",
+      "title": "QMIS live public registration page",
+      "url": "https://qmis.knec.ac.ke/ExternalRegistration",
+      "classification": "current",
+      "document_date": null,
+      "inspected_on": "2026-12-08",
+      "sha256": "2426647496d01011274a36f191480f57c4487f2034d94589b29505dfc6161154",
+      "local_filename": null,
+      "applicable_services": [
+        "qmis-navigation"
+      ],
+      "scope": {
+        "examinations": ["all"],
+        "audiences": ["all"],
+        "years": ["all"],
+        "programmes": [],
+        "series": []
+      },
+      "supersedes": [],
+      "outstanding_verification_issues": [
+        "Establishes current public registration labels only; no personal information was submitted and registration outcomes were not tested."
       ]
     },
     {

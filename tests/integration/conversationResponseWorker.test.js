@@ -5,7 +5,20 @@ const { prepareDatabase } = require('../helpers/postgres');
 const { ConversationSessionStore } = require('../../src/repository/conversationSessionStore');
 const { ConversationService } = require('../../src/services/conversation/conversationService');
 const { ConversationResponseWorker } = require('../../src/services/conversation/responseWorker');
+const { createInitialState } = require('../../src/services/conversation/navigation');
 const ACCOUNT = 'AC' + '7'.repeat(32);
+
+async function queueTwoPartResponse(store, conversationId, eventId) {
+  return store.applyEvent(conversationId, eventId, ACCOUNT, async () => ({
+    state: createInitialState(),
+    response: { type: 'knowledge-topic' },
+    outboundBody: 'Independent guidance content',
+    outboundMessages: [
+      { kind: 'text', fallbackText: 'Independent guidance content' },
+      { kind: 'quick-reply', fallbackText: 'NEXT • ALL TOPICS', body: 'Navigate this guide', actions: [] }
+    ]
+  }));
+}
 
 test('durable response worker sends one committed body and preserves provider acceptance', async () => {
   const fixture = await prepareDatabase();
@@ -22,7 +35,7 @@ test('durable response worker sends one committed body and preserves provider ac
     assert.equal(claims.filter(Boolean).length, 1);
     assert.equal(await worker.tick(), false);
     assert.equal(sent.length, 1);
-    assert.match(sent[0][1], /Welcome! I'm NURU/);
+    assert.match(sent[0][1].fallbackText, /Welcome! I'm NURU/);
     const row = (await fixture.pool.query('SELECT state,provider_sid,provider_status,attempts FROM conversation.outbox')).rows[0];
     assert.deepEqual(row, { state: 'accepted', provider_sid: 'SM' + '9'.repeat(32), provider_status: 'queued', attempts: 1 });
   } finally { await fixture.close(); }
@@ -79,5 +92,47 @@ test('early and out-of-order callbacks reconcile without regressing delivery pro
     assert.equal((await fixture.pool.query('SELECT count(*)::integer AS count FROM conversation.callbacks')).rows[0].count, 3);
     await fixture.pool.query("UPDATE conversation.callbacks SET received_at=clock_timestamp()-interval '8 days'");
     assert.equal(await store.cleanupCallbacks({ retentionSeconds: 604800 }), 3);
+  } finally { await fixture.close(); }
+});
+
+test('content is accepted before its independent navigation control can be claimed', async () => {
+  const fixture = await prepareDatabase();
+  try {
+    const store = new ConversationSessionStore(fixture.pool, { ttlSeconds: 3600 });
+    await queueTwoPartResponse(store, 'v1:' + '1'.repeat(64), '2'.repeat(64));
+    const sent = [];
+    const worker = new ConversationResponseWorker({ store, participant: 'whatsapp:+254700000007',
+      async send(to, payload) {
+        sent.push(payload.fallbackText);
+        return { kind: 'accepted', messageId: 'SM' + String(sent.length).repeat(32), status: 'queued' };
+      } });
+    assert.equal(await worker.tick(), true);
+    assert.deepEqual(sent, ['Independent guidance content']);
+    assert.equal(await worker.tick(), true);
+    assert.deepEqual(sent, ['Independent guidance content', 'NEXT • ALL TOPICS']);
+    const rows = (await fixture.pool.query(`SELECT sequence_position,sequence_count,state
+      FROM conversation.outbox ORDER BY sequence_position`)).rows;
+    assert.deepEqual(rows, [
+      { sequence_position: 1, sequence_count: 2, state: 'accepted' },
+      { sequence_position: 2, sequence_count: 2, state: 'accepted' }
+    ]);
+  } finally { await fixture.close(); }
+});
+
+test('failed content blocks navigation without creating a false control delivery', async () => {
+  const fixture = await prepareDatabase();
+  try {
+    const store = new ConversationSessionStore(fixture.pool, { ttlSeconds: 3600 });
+    await queueTwoPartResponse(store, 'v1:' + '3'.repeat(64), '4'.repeat(64));
+    const claim = await store.claimOutbox('33333333-3333-4333-8333-333333333333');
+    assert.equal(claim.sequence_position, 1);
+    await store.finishOutbox(claim, { kind: 'failed' });
+    assert.equal(await store.claimOutbox('44444444-4444-4444-8444-444444444444'), null);
+    const rows = (await fixture.pool.query(`SELECT sequence_position,state,outcome
+      FROM conversation.outbox ORDER BY sequence_position`)).rows;
+    assert.deepEqual(rows, [
+      { sequence_position: 1, state: 'failed', outcome: 'failed' },
+      { sequence_position: 2, state: 'failed', outcome: 'dependency_failed' }
+    ]);
   } finally { await fixture.close(); }
 });

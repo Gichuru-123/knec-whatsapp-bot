@@ -65,6 +65,32 @@
     "notes": "All six pages and screenshots visually inspected. The guide explicitly documents access, registration, login, menus, query submission, status lookup, payment notification and collection notification. Historical guide applicability to the live portal still requires confirmation."
   },
   {
+    "id": "qmis-live-login-2026",
+    "title": "QMIS live public sign-in page",
+    "publisher": "KNEC",
+    "url": "https://qmis.knec.ac.ke/externalLogin",
+    "document_date": null,
+    "retrieved_on": "2026-12-08",
+    "review_due": "2027-01-08",
+    "review_status": "inspected",
+    "sha256": "0f9d9c53d8e834476168752d1eb74260896c6ce79b2554cdfc39de3f446a8035",
+    "local_filename": null,
+    "notes": "Live public page inspected without authentication. It establishes current public entry labels and the eCitizen option only; it does not establish authenticated service screens or an individual account state."
+  },
+  {
+    "id": "qmis-live-registration-2026",
+    "title": "QMIS live public registration page",
+    "publisher": "KNEC",
+    "url": "https://qmis.knec.ac.ke/ExternalRegistration",
+    "document_date": null,
+    "retrieved_on": "2026-12-08",
+    "review_due": "2027-01-08",
+    "review_status": "inspected",
+    "sha256": "2426647496d01011274a36f191480f57c4487f2034d94589b29505dfc6161154",
+    "local_filename": null,
+    "notes": "Live public page inspected without submitting personal information. It establishes current registration labels only; successful registration, credential delivery and authenticated screens were not tested."
+  },
+  {
     "id": "knec-home",
     "title": "KNEC website",
     "publisher": "KNEC",

@@ -1,11 +1,13 @@
 'use strict';
 
 const { createConversationIdentity, createConversationEventIdentity } = require('../messaging/conversationIdentity');
+const { sealRecipient } = require('../messaging/recipientRoute');
 
 class ConversationRuntime {
   #secret;
 
-  constructor({ service, store, worker, accountSid, sender, participants, participant, recipientByConversation, openParticipants = false, secret, version }) {
+  constructor({ service, store, worker, accountSid, sender, participants, participant, recipientByConversation, openParticipants = false,
+    knowledgePreviewReviewers = [], secret, version }) {
     if (!service || typeof service.process !== 'function' || !store || typeof store.recordCallback !== 'function' ||
         !worker || typeof worker.tick !== 'function') throw new Error('INVALID_CONVERSATION_RUNTIME');
     this.service = service;
@@ -20,6 +22,10 @@ class ConversationRuntime {
     }
     this.participants = new Set(allowedParticipants);
     this.openParticipants = openParticipants === true;
+    this.knowledgePreviewReviewers = new Set(knowledgePreviewReviewers);
+    if ([...this.knowledgePreviewReviewers].some(value => !this.participants.has(value))) {
+      throw new Error('INVALID_KNOWLEDGE_PREVIEW_REVIEWERS');
+    }
     this.recipientByConversation = recipientByConversation instanceof Map ? recipientByConversation : new Map();
     this.#secret = secret;
     this.version = version;
@@ -49,7 +55,10 @@ class ConversationRuntime {
     this.recipientByConversation.set(conversationId, body.From);
     const eventId = createConversationEventIdentity({ secret: this.#secret, accountSid: this.accountSid, messageSid: body.MessageSid });
     const result = await this.service.process({ conversationId, eventId,
-      accountSid: this.accountSid, input: messages[0].textBody });
+      accountSid: this.accountSid,
+      routeToken: sealRecipient({ secret: this.#secret, accountSid: this.accountSid, recipient: body.From }),
+      knowledgePreviewAuthorized: this.knowledgePreviewReviewers.has(body.From),
+      input: messages[0].selectionId ? { selectionId: messages[0].selectionId } : messages[0].textBody });
     return { supported: true, duplicate: result.duplicate, sessionRevision: result.session.revision };
   }
 

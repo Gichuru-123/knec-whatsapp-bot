@@ -28,7 +28,7 @@ These values are read from the files at `11d6c33`. They are labels, not an indep
 
 | Article | ID | `status` | `verification_status` |
 | --- | --- | --- | --- |
-| [Certificate replacement](../knowledge-base/certificates/replacement.json) | `cert-replacement` | `active` | `unverified` |
+| [Certification Letter (Lost Certificate)](../knowledge-base/certificates/replacement.json) | `cert-replacement` | `active` | `unverified` |
 | [General FAQs](../knowledge-base/faqs/general.json) | `faq-general` | `active` | `unverified` |
 | [Scam awareness](../knowledge-base/faqs/scam-awareness.json) | `faq-scam-awareness` | `active` | `verified_domain` |
 | [KCSE registration](../knowledge-base/registration/kcse.json) | `reg-kcse` | `draft` | `unverified` |

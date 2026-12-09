@@ -2,6 +2,7 @@
 
 const { MENU_TREE } = require('./config/menuTree');
 const { buildMenuIndex } = require('./config/menuIndex');
+const { TOPIC_IDS } = require('./knowledgeJourneyProfiles');
 
 const MENU_INDEX = buildMenuIndex(MENU_TREE);
 
@@ -50,6 +51,36 @@ function normalizeInput(input) {
 
   return input.normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
     .trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function resolveInteractiveInput(selectionId, state) {
+  if (typeof selectionId !== 'string' || selectionId.length > 200) throw new Error('INVALID_INTERACTIVE_SELECTION');
+  const commands = { 'nuru:command:back': 'back', 'nuru:command:main-menu': 'main menu', 'nuru:command:help': 'help' };
+  if (commands[selectionId]) return commands[selectionId];
+  if (selectionId.startsWith('nuru:intake:')) {
+    if (state?.workflow?.kind !== 'feedback_intake' && selectionId !== 'nuru:intake:submit') throw new Error('INVALID_INTERACTIVE_SELECTION');
+    return `@intake:${selectionId.slice('nuru:intake:'.length)}`;
+  }
+  if (selectionId.startsWith('nuru:knowledge:')) {
+    if (state?.workflow?.kind !== 'knowledge_journey') throw new Error('INVALID_INTERACTIVE_SELECTION');
+    return `@knowledge:${selectionId.slice('nuru:knowledge:'.length)}`;
+  }
+  if (selectionId.startsWith('nuru:knowledge-nav:')) {
+    if (state?.workflow?.kind !== 'knowledge_journey' || !state.workflow.view) throw new Error('INVALID_INTERACTIVE_SELECTION');
+    const parts = selectionId.slice('nuru:knowledge-nav:'.length).split(':');
+    if (parts.length !== 3) throw new Error('INVALID_INTERACTIVE_SELECTION');
+    const [articleId, topicId, action] = parts;
+    if (articleId !== state.workflow.articleId || topicId !== state.workflow.view ||
+        !['previous-topic','next','topics'].includes(action)) throw new Error('INVALID_INTERACTIVE_SELECTION');
+    return `@knowledge:${action}`;
+  }
+  if (!selectionId.startsWith('nuru:select:')) throw new Error('INVALID_INTERACTIVE_SELECTION');
+  validateState(state);
+  const target = selectionId.slice('nuru:select:'.length);
+  const current = MENU_INDEX.get(state.currentNodeId);
+  const index = current.children.findIndex(child => child.id === target);
+  if (index < 0) throw new Error('INVALID_INTERACTIVE_SELECTION');
+  return String(index + 1);
 }
 
 function validateState(state) {
@@ -133,6 +164,31 @@ function cloneState(state) {
 
 function validateWorkflow(workflow) {
   if (workflow === undefined || workflow === null) return;
+  if (workflow?.kind === 'feedback_intake') {
+    const node = typeof workflow.nodeId === 'string' ? MENU_INDEX.get(workflow.nodeId) : null;
+    const stages = new Set(['privacy','service','category','description','confirm']);
+    if (workflow.version !== 1 || !node || node.type !== 'intake_hook' ||
+        !['complaint','feedback'].includes(workflow.submissionType) ||
+        node.action.submissionType !== workflow.submissionType || !stages.has(workflow.stage) ||
+        typeof workflow.intakeId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workflow.intakeId) ||
+        typeof workflow.privacyNoticeVersion !== 'string' || !/^\d{4}-\d{2}-\d{2}-v[1-9]\d*$/.test(workflow.privacyNoticeVersion) ||
+        (workflow.consentAt !== null && (typeof workflow.consentAt !== 'string' || Number.isNaN(Date.parse(workflow.consentAt)))) ||
+        (workflow.serviceArea !== null && (typeof workflow.serviceArea !== 'string' || workflow.serviceArea.length < 1 || workflow.serviceArea.length > 80)) ||
+        (workflow.category !== null && (typeof workflow.category !== 'string' || workflow.category.length < 1 || workflow.category.length > 80)) ||
+        (workflow.description !== null && (typeof workflow.description !== 'string' || !workflow.description.trim() || workflow.description.length > 2000))) {
+      throw new Error('Conversation feedback workflow is invalid.');
+    }
+    return;
+  }
+  if (workflow?.kind === 'knowledge_journey') {
+    const node = typeof workflow.nodeId === 'string' ? MENU_INDEX.get(workflow.nodeId) : null;
+    if (workflow.version !== 1 || !node || node.type !== 'knowledge_hook' ||
+        typeof workflow.articleId !== 'string' || node.action.articleId !== workflow.articleId ||
+        (workflow.view !== null && !TOPIC_IDS.has(workflow.view))) {
+      throw new Error('Conversation knowledge journey is invalid.');
+    }
+    return;
+  }
   const workflowNode = workflow && typeof workflow.nodeId === 'string' ? MENU_INDEX.get(workflow.nodeId) : null;
   if (!workflow || typeof workflow !== 'object' || Array.isArray(workflow) ||
       workflow.version !== 1 || typeof workflow.nodeId !== 'string' ||
@@ -167,6 +223,7 @@ function renderMenu(node) {
       number: index + 1,
       nodeId: child.id,
       title: child.title,
+      ...(child.interactiveTitle ? { interactiveTitle: child.interactiveTitle } : {}),
       ...(child.emoji ? { emoji: child.emoji } : {}),
       ...(child.description ? { description: child.description } : {}),
       type: child.type
@@ -185,7 +242,7 @@ function getHelpResponse(state) {
   return {
     type: 'help',
     message:
-      '🧭 Choose one of the numbered options. You can also use BACK, MAIN MENU, or HELP. ☎️ For telephone assistance, call the KNEC switchboard on 0719 093 000. WhatsApp availability is not established.',
+      '🧭 Tap VIEW SERVICES and choose a service. You can also type a service name, BACK, MAIN MENU, or HELP. ☎️ For telephone assistance, call the KNEC switchboard on 0719 093 000. WhatsApp availability is not established.',
     menu: renderMenu(node)
   };
 }
@@ -296,6 +353,14 @@ function handleKnowledgeHook(state, selectedNode) {
       message:
         'Knowledge lookup is reserved for Phase 6 integration.'
     }
+  };
+}
+
+function handleIntakeHook(state, selectedNode) {
+  return {
+    state: { ...cloneState(state), invalidAttempts: 0 },
+    response: { type: 'feedback_intake_start', nodeId: selectedNode.id,
+      submissionType: selectedNode.action.submissionType }
   };
 }
 
@@ -432,6 +497,10 @@ function handleInput(input, state = createInitialState()) {
     return handleKnowledgeHook(state, selectedNode);
   }
 
+  if (selectedNode.type === 'intake_hook') {
+    return handleIntakeHook(state, selectedNode);
+  }
+
   if (selectedNode.type === 'placeholder') {
     return handlePlaceholder(selectedNode);
   }
@@ -448,5 +517,6 @@ module.exports = {
   normalizeInput,
   validateState,
   renderMenu,
-  handleInput
+  handleInput,
+  resolveInteractiveInput
 };

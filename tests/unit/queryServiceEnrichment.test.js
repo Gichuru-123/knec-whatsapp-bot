@@ -11,7 +11,7 @@ const questions = require('../../evaluation/kb/questions.json').cases;
 
 test('query enrichment preserves seven distinct services with substantive evidence', () => {
   const expectedClaims = {
-    'biodata-amendment': 8,
+    'biodata-amendment': 11,
     'results-query': 7,
     'direct-recovery': 6,
     'photo-amendment': 4,

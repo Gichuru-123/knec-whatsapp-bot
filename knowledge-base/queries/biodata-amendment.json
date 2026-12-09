@@ -101,6 +101,27 @@
       "text": "The public query page states that KNEC reserves the right to accept or reject amendment requests and asks the head of institution to explain the origin of the error in writing.",
       "evidence_status": "supported",
       "citations": [{"source_id":"queries-page","source_sha256":"816e8397a02149d7a43c13092e37bf8997a18fc192b83f94fb0d31c12b96b55e","locator":"Charges on Queries after Release of Examination Results"}]
+    },
+    {
+      "id": "qmis-tracking",
+      "kind": "step",
+      "text": "The 2018 QMIS guide documents tracking a submitted query by logging in, selecting Status and providing the examination type, index number and examination year. NURU cannot access or inspect an individual application.",
+      "evidence_status": "supported",
+      "citations": [{"source_id":"qmis-manual-2018","source_sha256":"4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181","locator":"PDF pp5-6, section 2.2"}]
+    },
+    {
+      "id": "qmis-payment-notice",
+      "kind": "step",
+      "text": "The 2018 guide says that after documents are verified, KNEC sends a message stating the amount to pay, pay bill number and account number. The guide does not establish one universal biodata-amendment amount.",
+      "evidence_status": "supported",
+      "citations": [{"source_id":"qmis-manual-2018","source_sha256":"4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181","locator":"PDF p5, section 2.1 feedback note"}]
+    },
+    {
+      "id": "qmis-collection",
+      "kind": "contact",
+      "text": "The 2018 guide says KNEC notifies clients through email and SMS when documents are ready for collection. It does not establish WhatsApp as a collection-notification channel.",
+      "evidence_status": "supported",
+      "citations": [{"source_id":"qmis-manual-2018","source_sha256":"4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181","locator":"PDF p6, section 2.3"}]
     }
   ],
   "unresolved_questions": [

@@ -108,7 +108,7 @@ Example shape only—do not copy these fictitious numbers:
 TWILIO_TEST_RECIPIENTS=whatsapp:+254700000001,whatsapp:+254700000002,whatsapp:+254700000003
 ```
 
-The configured phones remain useful for diagnostics. Joined Sandbox participants receive independent PostgreSQL conversation identities and separate 50-response test allowances; raw phone numbers are not persisted in conversation state.
+The configured phones remain useful for diagnostics, but they are not a conversation allowlist. Any participant admitted by Twilio's current Sandbox join process may use NURU. Each participant receives an independent keyed PostgreSQL conversation identity. The immutable outbox stores only an authenticated encrypted recipient route so a queued reply can retain its exact destination across a worker restart; it does not store a plaintext phone number in conversation state.
 
 ## J. Check status
 
@@ -118,7 +118,27 @@ The configured phones remain useful for diagnostics. Joined Sandbox participants
 
 Ready for a phone test requires PostgreSQL readiness, the managed application, the in-process worker, the managed ngrok tunnel, local health, public HTTPS health and an authorized tester. You must separately confirm that Twilio Console contains the printed current incoming webhook.
 
-## K. Shut down
+## K. Test hybrid interactive navigation
+
+NURU prepares `twilio/list-picker` content for menus of ten or fewer options and `twilio/quick-reply` content for suitable navigation choices of three or fewer. Every interactive payload is committed to the same PostgreSQL outbox with a service-name text fallback, preserving MessageSid idempotency, worker ownership, fencing and uncertain-delivery protection. Navigation fallbacks never require numeric selections.
+
+The first user message opens WhatsApp's 24-hour customer-service window. During that window, the main menu should display a **VIEW SERVICES** list containing the eight approved categories. Child and grandchild menus use the same list pattern. Quick replies use stable payloads for BACK, MAIN MENU and HELP; typed numbers and commands remain supported.
+
+1. Join the verified development Sandbox and send `Hi`.
+2. Confirm the greeting and **VIEW SERVICES** list appear.
+3. Select Examinations & Registration, then select a child service.
+4. Exercise BACK, MAIN MENU and HELP using both buttons and typed commands.
+5. Type a number instead of tapping a row and confirm the same navigation result.
+
+Twilio Content API resources are created in the verified development account on first use and cached for the running Node process. List rows are limited to 10, titles to 24 characters, descriptions to 72 characters and identifiers to 200 characters. In-session quick replies are limited to three buttons.
+
+If Content API creation or message submission receives a definitive pre-acceptance 4xx rejection, NURU sends the committed service-name fallback. An uncertain outcome is never retried and never causes a second message. Inspect the Twilio message log for the provider error code; common Sandbox membership failure is `63015`. Do not repeatedly retry unsupported content.
+
+Interactive content must not be sent after the 24-hour window. Wait for the participant to send another message. The Sandbox join expires after three days and must then be renewed. The Sandbox is for discovery and functional testing, sends at most one message every three seconds, and does not establish registered-sender production compatibility or custom business-initiated template approval.
+
+For a registered WhatsApp sender, provision the sender and its security controls separately, retain reviewed Content API assets, and validate production account permissions and template requirements. Sandbox acceptance is not production approval.
+
+## L. Shut down
 
 ```powershell
 .\scripts\local\Stop-NuruSandbox.ps1
@@ -132,11 +152,11 @@ To stop PostgreSQL only when this NURU session originally started it:
 .\scripts\local\Stop-NuruSandbox.ps1 -StopPostgresIfStartedByNuru
 ```
 
-## L. Restart after a computer shutdown
+## M. Restart after a computer shutdown
 
 Open PowerShell, return to the project directory, then run the startup command from section C. The script checks and starts the dedicated database if necessary. A changed tunnel address requires updating Twilio Sandbox settings before sending `Hi`.
 
-## M. Common errors
+## N. Common errors
 
 - **Port 3000 is already in use:** run the status command. If it is a managed NURU session, run the stop command. Do not kill unrelated Node.js processes.
 - **An ngrok tunnel is already running:** stop that tunnel from its owning project or PowerShell window. The NURU script will not adopt or terminate an unrelated tunnel.
@@ -146,10 +166,10 @@ Open PowerShell, return to the project directory, then run the startup command f
 - **Missing recipient allowlist:** add authorized joined testers to `TWILIO_TEST_RECIPIENTS`; do not remove an existing tester while adding another.
 - **NURU starts but WhatsApp does not reply:** run status, confirm public health, then compare the printed incoming URL character-for-character with Twilio Sandbox settings and confirm method POST. Confirm the phone received Twilio's join acknowledgement.
 - **Twilio signature errors:** the public host saved in Twilio and the host configured locally must be identical. Restart and use the exact URL printed by the script.
-- **The 51st message receives no reply:** the controlled policy permits 50 outbound responses per participant identity. Start a new controlled test session only under the approved operating procedure; do not bypass Twilio restrictions.
+- **A joined tester receives error 63015 or no reply:** confirm that the tester's Sandbox membership has not expired and that the participant joined the same configured Sandbox. NURU does not bypass Twilio membership controls and imposes no application-level message-count cap.
 - **PowerShell execution policy blocks a script:** use the full `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ...` startup command shown above. This bypass applies only to that process.
 
-## N. Confirm shutdown
+## O. Confirm shutdown
 
 Run:
 

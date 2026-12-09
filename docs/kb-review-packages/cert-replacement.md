@@ -1,4 +1,4 @@
-# Factual review package: Examination Results Certification Letter
+# Factual review package: Certification Letter (Lost Certificate)
 
 Article ID: `cert-replacement`. Editorial status: `draft`. Publication authorized: **no**.
 
@@ -71,7 +71,7 @@ The charter lists KES 5,220 per certification letter.
 
 ### timeline: cert-replacement:timeline-conflict
 
-Processing-time conflict: the guideline says 15 working days after requirements are fulfilled; the charter says 10 after complete, accurate documentation.
+Published processing times conflict: the 2024 guideline says 15 working days after all requirements are fulfilled, while the 2026 charter says 10 working days from receipt of complete, accurate documentation. Pending KNEC confirmation, the project-owner-approved wording is an indicative 10–15 working-day estimate, not a guaranteed completion date; both sources and the unresolved starting event must remain visible.
 
 - Evidence status: `unresolved`
 - Sources: certification-2024 (p1 section 5.2); charter-2026 (p5 row16)

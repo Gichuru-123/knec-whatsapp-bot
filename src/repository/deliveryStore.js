@@ -12,8 +12,13 @@ async function migrationSource() {
 
 async function migrationSources() {
   const first = await migrationSource();
-  const sql = (await fs.readFile(path.join(__dirname, '../../db/migrations/002_conversation.sql'), 'utf8')).replace(/\r\n/g, '\n');
-  return [{ version: 1, ...first }, { version: 2, sql, checksum: createHash('sha256').update(sql).digest('hex') }];
+  const files = ['002_conversation.sql', '003_interactive_outbox.sql', '004_outbox_route_token.sql', '005_feedback_register.sql',
+    '006_separate_content_navigation.sql'];
+  const later = await Promise.all(files.map(async (file, index) => {
+    const sql = (await fs.readFile(path.join(__dirname, '../../db/migrations', file), 'utf8')).replace(/\r\n/g, '\n');
+    return { version: index + 2, sql, checksum: createHash('sha256').update(sql).digest('hex') };
+  }));
+  return [{ version: 1, ...first }, ...later];
 }
 
 function databaseError(code = 'DATABASE_OPERATION_FAILED') {
@@ -225,8 +230,14 @@ class DeliveryStore {
       if (!role.rows[0] || Object.values(role.rows[0]).some(Boolean)) throw new Error();
       const privilege = await this.pool.query(`SELECT
         has_schema_privilege(current_user,'delivery','CREATE') AS can_create_delivery,
-        has_schema_privilege(current_user,'conversation','CREATE') AS can_create_conversation`);
-      if (privilege.rows[0].can_create_delivery || privilege.rows[0].can_create_conversation) throw new Error();
+        has_schema_privilege(current_user,'conversation','CREATE') AS can_create_conversation,
+        has_schema_privilege(current_user,'feedback','CREATE') AS can_create_feedback,
+        has_table_privilege(current_user,'feedback.submissions','INSERT') AS can_insert_feedback,
+        has_table_privilege(current_user,'feedback.submissions','UPDATE') AS can_update_feedback,
+        has_table_privilege(current_user,'feedback.submissions','DELETE') AS can_delete_feedback`);
+      if (privilege.rows[0].can_create_delivery || privilege.rows[0].can_create_conversation ||
+          privilege.rows[0].can_create_feedback || !privilege.rows[0].can_insert_feedback ||
+          privilege.rows[0].can_update_feedback || privilege.rows[0].can_delete_feedback) throw new Error();
     } catch { throw databaseError('DATABASE_NOT_READY'); }
   }
 

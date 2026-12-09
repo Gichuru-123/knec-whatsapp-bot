@@ -37,7 +37,7 @@ try {
     $overrides = @{
         NODE_ENV='development'; WHATSAPP_PROVIDER='twilio'; TWILIO_MODE='sandbox';
         TWILIO_DELIVERY_ENABLED='true'; TWILIO_CONVERSATION_ENABLED='true'; TWILIO_LIVE_SEND_ENABLED='true';
-        TWILIO_SANDBOX_MESSAGES_PER_PARTICIPANT='50'; ENABLE_DEV_INSPECTION_ROUTES='false'; TRUST_PROXY_HOPS='1'
+        ENABLE_DEV_INSPECTION_ROUTES='false'; TRUST_PROXY_HOPS='1'
     }
     $saved = @{}
     foreach ($key in $overrides.Keys) { $saved[$key] = [Environment]::GetEnvironmentVariable($key,'Process'); [Environment]::SetEnvironmentVariable($key,$overrides[$key],'Process') }

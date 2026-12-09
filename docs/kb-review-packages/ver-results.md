@@ -24,7 +24,7 @@ Draft public-service guidance; review questions must be resolved before publicat
 
 ### orientation: ver-results:purpose
 
-Confirmation of Results is an official statement used by an employer or institution to verify KNEC examination results. It is not a certificate, certificate replacement, examination-results correction or foreign-qualification equation.
+Confirmation of Results is an official statement used by an employer or institution to verify KNEC examination results. It is not a Certification Letter for a Lost Certificate, an examination-results correction or a foreign-qualification equation.
 
 - Evidence status: `supported`
 - Sources: confirmation-2024 (p1 Background and p2 sections6.1-6.2); qmis-manual-2018 (PDF p6 sections2.4(vii)-2.4(ix))
@@ -101,7 +101,7 @@ Single and Group certificates are charged per stage when all or part of that sta
 
 ### timeline: ver-results:processing-clock
 
-The 2026 charter commits to 10 working days from receipt of complete, accurate documentation. The 2024 guideline says processing and dispatch take 10 working days but does not state the same starting event; do not promise an exact completion date.
+The 2026 charter publishes a service timeline of 10 working days from receipt of complete, accurate documentation. The 2024 guideline says processing and dispatch take 10 working days but does not state the same starting event; treat this as a processing standard, not a promise of completion on an exact calendar date.
 
 - Evidence status: `supported`
 - Sources: charter-2026 (p4 row15 timeline); confirmation-2024 (p2 section8.1)

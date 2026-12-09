@@ -19,6 +19,7 @@ const MENU_TREE = Object.freeze({
       id: 'registration',
       type: 'menu',
       title: 'Examinations & Registration',
+      interactiveTitle: '📝 Exams & Registration',
       emoji: '📝',
       description: 'Assessment registration, examination series and programme guidance',
       prompt: "✨ *Great choice!*\n\nLet's find the examination service you're looking for.\n\n*Which category would you like to explore?*",
@@ -62,12 +63,14 @@ const MENU_TREE = Object.freeze({
           id: 'registration.business-technical',
           type: 'menu',
           title: 'Business & Technical Examinations',
+          interactiveTitle: '🛠️ Business & Technical',
           emoji: '🛠️',
           children: [
             {
               id: 'registration.business-technical.registration',
               type: 'knowledge_hook',
               title: 'General Registration Guidance',
+              interactiveTitle: '🧭 Registration Guide',
               emoji: '🧭',
               action: { type: 'knowledge_lookup', articleId: 'reg-tvet' }
             },
@@ -118,6 +121,7 @@ const MENU_TREE = Object.freeze({
               id: 'registration.business-technical.technical',
               type: 'menu',
               title: 'Technical Examinations',
+              interactiveTitle: '🧰 Technical Exams',
               emoji: '🧰',
               children: [
                 {
@@ -191,112 +195,149 @@ const MENU_TREE = Object.freeze({
       ]
     },
     {
-      id: 'certificates',
+      id: 'online-services',
       type: 'menu',
-      title: 'Certificates & Documents',
-      emoji: '📄',
-      description: 'Certificate replacement and examination-document guidance',
-      prompt: "✨ *Great choice!*\n\nLet's get you to the right certificate or document service.",
+      title: 'QMIS Applications & Queries',
+      interactiveTitle: '🌐 QMIS Services',
+      emoji: '🌐',
+      description: 'Applications, amendments, queries, recovery and portal guidance.',
+      prompt: '🌐 *QMIS APPLICATIONS & QUERIES*\n\nChoose the service you need.',
       children: [
         {
-          id: 'certificates.replacement',
-          type: 'knowledge_hook',
-          title: 'Certification / Replacement Guidance',
-          emoji: '📜',
-          action: { type: 'knowledge_lookup', articleId: 'cert-replacement' }
-        }
-      ]
-    },
-    {
-      id: 'verification',
-      type: 'menu',
-      title: 'Results & Qualifications',
-      emoji: '🎓',
-      description: 'Results confirmation and foreign qualification equation',
-      prompt: "✨ *Great choice!*\n\nWhat would you like help with?",
-      children: [
-        {
-          id: 'verification.results',
-          type: 'knowledge_hook',
-          title: 'Confirmation of Results',
-          emoji: '✅',
-          action: { type: 'knowledge_lookup', articleId: 'ver-results' }
+          id: 'certificates',
+          type: 'menu',
+          title: 'Certificates & Verification',
+          interactiveTitle: '📄 Certificates',
+          emoji: '📄',
+          description: 'Certification letters, results confirmation and qualification equation.',
+          children: [
+            {
+              id: 'certificates.replacement',
+              type: 'knowledge_hook',
+              title: 'Certification Letter (Lost Certificate)',
+              interactiveTitle: '📜 Lost Certificate',
+              description: 'Certification Letter for a lost or damaged certificate.',
+              emoji: '📜',
+              action: { type: 'knowledge_lookup', articleId: 'cert-replacement' }
+            },
+            {
+              id: 'verification.results',
+              type: 'knowledge_hook',
+              title: 'Confirmation of Results',
+              interactiveTitle: '✅ Confirm Results',
+              description: 'Official confirmation of KNEC examination results.',
+              emoji: '✅',
+              action: { type: 'knowledge_lookup', articleId: 'ver-results' }
+            },
+            {
+              id: 'verification.foreign-equation',
+              type: 'knowledge_hook',
+              title: 'Equation of Foreign Qualifications',
+              interactiveTitle: '🌍 Foreign Equation',
+              description: 'Equation of eligible foreign qualifications.',
+              emoji: '🌍',
+              action: { type: 'knowledge_lookup', articleId: 'foreign-equation' }
+            }
+          ]
         },
         {
-          id: 'verification.foreign-equation',
+          id: 'online-services.amendments',
+          type: 'menu',
+          title: 'Amendments & Corrections',
+          interactiveTitle: '✏️ Amendments',
+          emoji: '✏️',
+          description: 'Biodata and photo amendments.',
+          children: [
+            {
+              id: 'queries.biodata',
+              type: 'knowledge_hook',
+              title: 'Biodata Amendment',
+              interactiveTitle: '🪪 Biodata',
+              emoji: '🪪',
+              action: { type: 'knowledge_lookup', articleId: 'biodata-amendment' }
+            },
+            {
+              id: 'queries.photo',
+              type: 'knowledge_hook',
+              title: 'Photo Amendment',
+              interactiveTitle: '📸 Photo',
+              emoji: '📸',
+              action: { type: 'knowledge_lookup', articleId: 'photo-amendment' }
+            }
+          ]
+        },
+        {
+          id: 'queries.results',
           type: 'knowledge_hook',
-          title: 'Equation of Foreign Qualifications',
-          emoji: '🌍',
-          action: { type: 'knowledge_lookup', articleId: 'foreign-equation' }
+          title: 'Examination Results Query',
+          interactiveTitle: '📊 Exam Queries',
+          emoji: '📊',
+          description: 'Missing marks, pending results and examination queries.',
+          action: { type: 'knowledge_lookup', articleId: 'results-query' }
+        },
+        {
+          id: 'queries.direct-recovery',
+          type: 'knowledge_hook',
+          title: 'Direct Recovery',
+          interactiveTitle: '📂 Direct Recovery',
+          emoji: '📂',
+          description: 'Recovery of eligible examination documents.',
+          action: { type: 'knowledge_lookup', articleId: 'direct-recovery' }
+        },
+        {
+          id: 'queries.professional-payment',
+          type: 'knowledge_hook',
+          title: 'Professional Payment Queries',
+          interactiveTitle: '💼 Professional Pay',
+          emoji: '💼',
+          description: 'Contracted professional payment queries.',
+          action: { type: 'knowledge_lookup', articleId: 'professional-payment-query' }
+        },
+        {
+          id: 'online-services.qmis',
+          type: 'knowledge_hook',
+          title: 'QMIS Portal Assistance',
+          interactiveTitle: '🌐 Portal Help',
+          emoji: '💻',
+          description: 'Access QMIS, submit applications and track application status.',
+          action: { type: 'knowledge_lookup', articleId: 'qmis-navigation' }
         }
       ]
     },
     {
       id: 'queries',
       type: 'menu',
-      title: 'Corrections & Complaints',
+      title: 'Complaints & Feedback',
+      interactiveTitle: '📩 Complaints & Feedback',
       emoji: '📩',
-      description: 'Results queries, amendments, recovery and complaints',
-      prompt: "✨ *Let's get you to the right service.*\n\nChoose the option that best describes what you need.",
+      description: 'Public complaints and feedback support.',
+      prompt: '📩 *How can we help with your complaint or feedback?*',
       children: [
         {
-          id: 'queries.results',
-          type: 'knowledge_hook',
-          title: 'Examination Results Query',
-          emoji: '📊',
-          action: { type: 'knowledge_lookup', articleId: 'results-query' }
+          id: 'queries.lodge-complaint',
+          type: 'intake_hook',
+          title: 'Lodge a Complaint',
+          interactiveTitle: '📝 Lodge Complaint',
+          emoji: '📝',
+          description: 'Record a concern in NURU’s internal feedback register.',
+          action: { type: 'feedback_intake', submissionType: 'complaint' }
         },
         {
-          id: 'queries.biodata',
-          type: 'knowledge_hook',
-          title: 'Biodata Amendment',
-          emoji: '✏️',
-          action: { type: 'knowledge_lookup', articleId: 'biodata-amendment' }
-        },
-        {
-          id: 'queries.photo',
-          type: 'knowledge_hook',
-          title: 'Photo Amendment',
-          emoji: '🖼️',
-          action: { type: 'knowledge_lookup', articleId: 'photo-amendment' }
-        },
-        {
-          id: 'queries.direct-recovery',
-          type: 'knowledge_hook',
-          title: 'Direct Recovery of Examination Documents',
-          emoji: '📂',
-          action: { type: 'knowledge_lookup', articleId: 'direct-recovery' }
-        },
-        {
-          id: 'queries.professional-payment',
-          type: 'knowledge_hook',
-          title: 'Contracted Professional Payment Query',
-          emoji: '💳',
-          action: { type: 'knowledge_lookup', articleId: 'professional-payment-query' }
+          id: 'queries.share-feedback',
+          type: 'intake_hook',
+          title: 'Share Feedback',
+          interactiveTitle: '💬 Share Feedback',
+          emoji: '💬',
+          description: 'Share a compliment, suggestion or general feedback.',
+          action: { type: 'feedback_intake', submissionType: 'feedback' }
         },
         {
           id: 'queries.complaints',
           type: 'knowledge_hook',
-          title: 'Complaints & Grievances',
-          emoji: '🗣️',
+          title: 'Complaints Information',
+          interactiveTitle: '📖 Complaints Info',
+          emoji: '📖',
           action: { type: 'knowledge_lookup', articleId: 'public-complaints' }
-        }
-      ]
-    },
-    {
-      id: 'online-services',
-      type: 'menu',
-      title: 'QMIS & Online Services',
-      emoji: '🌐',
-      description: 'Portal navigation and application-status guidance',
-      prompt: '🌐 *What would you like help with in QMIS?*',
-      children: [
-        {
-          id: 'online-services.qmis',
-          type: 'knowledge_hook',
-          title: 'QMIS Navigation & Status Guidance',
-          emoji: '💻',
-          action: { type: 'knowledge_lookup', articleId: 'qmis-navigation' }
         }
       ]
     },
@@ -304,14 +345,16 @@ const MENU_TREE = Object.freeze({
       id: 'information',
       type: 'menu',
       title: 'Information & Support',
+      interactiveTitle: 'ℹ️ Information & Support',
       emoji: 'ℹ️',
-      description: 'Official contacts, public information and scam awareness',
+      description: 'Official contacts, public information and scam awareness.',
       prompt: '✨ *How can we support you?*',
       children: [
         {
           id: 'information.general',
           type: 'knowledge_hook',
           title: 'KNEC Contact & Customer Support',
+          interactiveTitle: '☎️ KNEC Contacts',
           emoji: '☎️',
           action: { type: 'knowledge_lookup', articleId: 'faq-general' }
         },
@@ -319,6 +362,7 @@ const MENU_TREE = Object.freeze({
           id: 'information.public',
           type: 'knowledge_hook',
           title: 'Requests for Public Information',
+          interactiveTitle: '📢 Public Info',
           emoji: '📢',
           action: { type: 'knowledge_lookup', articleId: 'public-information' }
         },
@@ -326,6 +370,7 @@ const MENU_TREE = Object.freeze({
           id: 'information.scam-awareness',
           type: 'knowledge_hook',
           title: 'Fraud & Scam Awareness',
+          interactiveTitle: '🛡️ Scam Awareness',
           emoji: '🛡️',
           action: { type: 'knowledge_lookup', articleId: 'faq-scam-awareness' }
         }
@@ -335,18 +380,20 @@ const MENU_TREE = Object.freeze({
       id: 'ict-support',
       type: 'placeholder',
       title: 'ICT Support & Fault Reporting',
+      interactiveTitle: '💻 ICT Support',
       emoji: '💻',
-      description: 'Future institutional technology fault reporting and ticket tracking',
-      message: "✨ *Great choice!*\n\nWe're working on a smarter way to help KNEC staff report workplace technology issues directly through NURU.\n\nSoon, you'll be able to:\n\n🖥️ *1. Report an ICT issue* — Computers, printers, networks and other workplace systems.\n\n🎫 *2. Receive a ticket number* — Every submitted report will have a unique reference for tracking.\n\n🔎 *3. Track your report* — Follow progress and receive updates from the ICT team.\n\n🚧 *Coming Soon!*\n\nWe're preparing this service to make reporting and resolving ICT issues easier.\n\nTicket creation is not yet available, so no report has been submitted and no ticket number can be issued just yet.\n\nNURU is getting ready to make support simpler! 💚\n\nMAIN MENU • HELP",
+      description: 'Workplace technology fault reporting — Coming Soon.',
+      message: "💻 *ICT Support & Fault Reporting*\n\nSoon, KNEC staff will be able to report computer, printer, network and other workplace technology faults through NURU, receive a genuine ticket reference and track progress.\n\n🚧 *Coming Soon*\nThis service is not active yet. No report has been submitted and no ticket has been issued.\n\nMAIN MENU • HELP",
       returnTo: 'root'
     },
     {
       id: 'general-administration',
       type: 'placeholder',
       title: 'General Administration (GA) — Coming Soon',
+      interactiveTitle: '🏢 General Admin (GA)',
       emoji: '🏢',
-      description: 'Future institutional facility support services',
-      message: "🏢 *General Administration (GA)*\n\n✨ *Wonderful choice!*\n\nWe are preparing a smarter way to help you report facility and maintenance issues across KNEC offices.\n\nSoon, you will be able to:\n\n🚰 *1. Report facility faults* – Broken taps, leaking pipes, washroom problems and other maintenance issues.\n\n🧹 *2. Report facility concerns* – Cleanliness, damaged furniture, lighting and other workplace conditions.\n\n📱 *3. Scan and report* – Scan a QR code at a facility or report directly through WhatsApp.\n\n🎫 *4. Receive a reference number* – Get a unique ticket to help track your report.\n\n🔎 *5. Track progress* – Follow updates as the responsible team works on your issue.\n\n🚧 *Coming Soon!*\n\nWe are working towards making it easier to report facility issues and ensure they reach the right team.\n\nThis service is not yet available, so no report has been submitted and no ticket has been generated.\n\n*A better way to report. A better environment for everyone! 💚*\n\nMAIN MENU • HELP",
+      description: 'Facilities and maintenance reporting — Coming Soon.',
+      message: "🏢 *General Administration (GA)*\n\nSoon, users will be able to report facility faults involving taps, washrooms, lighting, furniture and building maintenance, receive a genuine reference number and track progress.\n\n🚧 *Coming Soon*\nThis service is not active yet. No report has been submitted and no reference number has been issued.\n\nMAIN MENU • HELP",
       returnTo: 'root'
     }
   ]

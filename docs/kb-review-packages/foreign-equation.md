@@ -14,6 +14,7 @@ Draft public-service guidance; review questions must be resolved before publicat
 
 ## Inspected sources
 
+- **charter-2026:** 8th Edition Service Charter 2026 — https://www.knec.ac.ke/wp-content/uploads/2026/07/8th-Edition-Service-Charter-2026-English.pdf (SHA-256: `ede99259c38a3ed9d51ab6ca3479e933abda80c4c3ed9003594196a788726fdc`)
 - **equation-2025:** Equation guidelines, reference KNEC/WI/QA&A/ARCH/WI/009 — https://www.knec.ac.ke/wp-content/uploads/2025/04/doc02574520250411100900.pdf (SHA-256: `b89882318fafeec6e3d1eb1d49d51094a9c7909505f60d45cf90c4a68204023e`)
 
 ## Evidence-backed and unresolved service information
@@ -55,10 +56,17 @@ The equation letter is restricted to its addressed institution; it is not for co
 
 ### fee: foreign-equation:fee
 
-The guideline lists KES 3,480 per letter including registered mail, with an additional KES 928 for email dispatch.
+The 2025 guideline and 2026 charter list KES 3,480 for the equation service and KES 928 for email dispatch; the guideline describes the KES 3,480 charge as including registered mail.
 
 - Evidence status: `supported`
-- Sources: equation-2025 (p2 section 2.4)
+- Sources: equation-2025 (p2 section 2.4); charter-2026 (p4 row 14)
+
+### timeline: foreign-equation:processing-clock
+
+The 2026 charter publishes a timeline of 10 working days from receipt of complete, accurate documentation. The 2025 guideline instead starts its 10-working-day period from receipt of payment, so NURU must not promise an exact completion date or silently choose a starting event.
+
+- Evidence status: `unresolved`
+- Sources: charter-2026 (p4 row 14); equation-2025 (p2 section 6.0)
 
 ### requirement: foreign-equation:awarding-body
 

@@ -13,7 +13,7 @@ test('Phase 5: service starts a new session and saves before returning', async (
   const store = {
     async applyEvent(id, eventId, accountSid, operation) {
       calls.push(['apply', id, eventId, accountSid]);
-      const outcome = operation({ state: null, started: true, restarted: false });
+      const outcome = await operation({ state: null, started: true, restarted: false });
       calls.push(['state', outcome.state.currentNodeId]);
       return { ...outcome, duplicate: false, revision: 1, started: true, restarted: false };
     }
@@ -29,7 +29,7 @@ test('Phase 5: service resumes current state with its exact revision', async () 
   const state = { ...createInitialState(), currentNodeId: 'registration', path: ['root', 'registration'] };
   const store = {
     async applyEvent(id, eventId, accountSid, operation) {
-      const outcome = operation({ state, started: false, restarted: false });
+      const outcome = await operation({ state, started: false, restarted: false });
       assert.equal(outcome.state.currentNodeId, 'registration.business-technical');
       return { ...outcome, duplicate: false, revision: 8, started: false, restarted: false };
     }
@@ -38,16 +38,40 @@ test('Phase 5: service resumes current state with its exact revision', async () 
   assert.deepEqual(result.session, { revision: 8, started: false, restarted: false });
 });
 
-test('Phase 5: expired session restarts only through explicit root reset', async () => {
+test('Phase 5: an expired session restarts with the welcome experience', async () => {
   const store = {
     async applyEvent(id, eventId, accountSid, operation) {
-      const outcome = operation({ state: null, started: false, restarted: true });
-      assert.equal(outcome.state.currentNodeId, 'certificates');
+      const outcome = await operation({ state: null, started: false, restarted: true });
+      assert.equal(outcome.state.currentNodeId, 'root');
+      assert.equal(outcome.response.reason, 'welcome');
       return { ...outcome, duplicate: false, revision: 5, started: false, restarted: true };
     }
   };
   const result = await new ConversationService({ store }).process({ conversationId: ID, eventId: EVENT, accountSid: ACCOUNT, input: '2' });
   assert.deepEqual(result.session, { revision: 5, started: false, restarted: true });
+});
+
+test('NURU welcomes every first-contact message without validating it as a selection', async () => {
+  const inputs = [
+    'Good morning sir', 'Hello', 'hi', 'HEY', 'Start', 'Niaje', 'buda', 'wewe', 'Habari', 'Hujambo',
+    'Mambo', 'Sasa', 'Salama', 'Shikamoo', 'Habari yako', 'Uko aje', 'Mko poa', 'Asubuhi njema', 'Jioni njema', 'Usiku mwema',
+    'helo', 'hii', 'hallo', 'goood morning', 'morning', 'afternoon', 'good evening', 'yo', 'sup', 'hey there',
+    'I need help', 'Where are my results?', 'certificate lost', 'QMIS', 'registration', 'complaint', '12345', '999', '???', 'random words',
+    '🙂', '👋', '✨', '📝', '🇰🇪', 'bonjour', 'hola', 'sawubona', 'test message', 'anything at all'
+  ];
+  assert.equal(inputs.length, 50);
+  for (const [index, input] of inputs.entries()) {
+    const store = { async applyEvent(id, eventId, accountSid, operation) {
+      const outcome = await operation({ state: null, started: true, restarted: false });
+      return { ...outcome, duplicate: false, revision: 1, started: true, restarted: false };
+    } };
+    const result = await new ConversationService({ store }).process({ conversationId: ID,
+      eventId: index.toString(16).padStart(64, '0'), accountSid: ACCOUNT, input });
+    assert.equal(result.response.reason, 'welcome', input);
+    assert.equal(result.response.type, 'menu', input);
+    assert.equal(result.response.menu.nodeId, 'root', input);
+    assert.equal(result.response.menu.options.length, 6, input);
+  }
 });
 
 test('Phase 5: duplicate event returns stored response without reinterpreting input', async () => {

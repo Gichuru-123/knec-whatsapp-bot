@@ -11,25 +11,23 @@ function isValidAcceptance(result) {
 }
 
 class ConversationResponseWorker {
-  constructor({ store, send, recipientForConversation, participant, messagesPerParticipant = 50 }) {
+  constructor({ store, send, recipientForClaim, recipientForConversation, participant, now = Date.now }) {
     if (
       !store ||
       typeof store.claimOutbox !== 'function' ||
       typeof store.ownsOutbox !== 'function' ||
-      typeof store.isWithinOutboxLimit !== 'function' ||
       typeof store.finishOutbox !== 'function' ||
       typeof send !== 'function' ||
-      (typeof recipientForConversation !== 'function' && typeof participant !== 'string') ||
-      !Number.isInteger(messagesPerParticipant) || messagesPerParticipant < 1 || messagesPerParticipant > 50
+      (typeof recipientForClaim !== 'function' && typeof recipientForConversation !== 'function' && typeof participant !== 'string')
     ) {
       throw new Error('INVALID_CONVERSATION_WORKER_CONFIGURATION');
     }
 
     this.store = store;
     this.send = send;
-    this.recipientForConversation = recipientForConversation || (() => participant);
-    this.messagesPerParticipant = messagesPerParticipant;
+    this.recipientForClaim = recipientForClaim || (claim => recipientForConversation ? recipientForConversation(claim.conversation_id) : participant);
     this.owner = randomUUID();
+    this.now = now;
   }
 
   async tick() {
@@ -39,20 +37,19 @@ class ConversationResponseWorker {
       return false;
     }
 
-    if (!await this.store.isWithinOutboxLimit(claim, this.messagesPerParticipant)) {
-      await this.store.finishOutbox(claim, { kind: 'failed' });
-      return true;
-    }
-
     let result;
 
     try {
-      const participant = this.recipientForConversation(claim.conversation_id);
+      if (claim.payload?.interactive && claim.created_at instanceof Date && this.now() - claim.created_at.getTime() >= 86400000) {
+        await this.store.finishOutbox(claim, { kind: 'failed' });
+        return true;
+      }
+      const participant = this.recipientForClaim(claim);
       if (typeof participant !== 'string') {
         await this.store.finishOutbox(claim, { kind: 'uncertain' });
         return true;
       }
-      const sent = await this.send(participant, claim.body);
+      const sent = await this.send(participant, claim.payload || claim.body);
 
       if (isValidAcceptance(sent)) {
         result = {

@@ -2,13 +2,13 @@
   "version": "1.0.0",
   "baseline": {
     "article_count": 33,
-    "source_count": 17,
+    "source_count": 19,
     "captured_on": "2026-11-16"
   },
   "services": [
     {
       "article_id": "cert-replacement",
-      "service_name": "Examination Results Certification Letter",
+      "service_name": "Certification Letter (Lost Certificate)",
       "menu_mapping": [
         "certificates.replacement"
       ],
@@ -59,7 +59,7 @@
       "pii_boundary": "Do not collect or store candidate names, index numbers, credentials, identity documents or personal records; provide generic guidance only.",
       "required_reviewer": "Accountable KNEC service owner must be assigned; no reviewer identity is inferred.",
       "approval_dependencies": [
-        "Resolve timeline conflict against charter p5 row16.",
+        "Obtain KNEC Archives/Certification confirmation of the proposed indicative 10–15 working-day range and the exact event from which it is counted.",
         "Confirm current portal requirements and legal-name-change edge cases with reviewer.",
         "Section 5.7 instructs deletion and resubmission of a pended application. Verify current portal behavior and payment implications before advising this irreversible action; never generalize to any pending status.",
         "Poster says seven documents without enumerating them; reconcile with the detailed guideline and current portal before giving a universal attachment count.",
@@ -187,8 +187,8 @@
         ]
       },
       "evidence_coverage": {
-        "claim_count": 17,
-        "supported_claims": 17,
+        "claim_count": 18,
+        "supported_claims": 18,
         "unresolved_claims": 0,
         "claim_types": [
           "orientation",
@@ -198,10 +198,10 @@
         ]
       },
       "missing_requirements": [
-        "Current live-portal applicability of the documented registration and login screens."
+        "Current meaning of the selectable registration field and the outcome of sign-in or password-reset routes."
       ],
       "missing_procedural_steps": [
-        "Current live-portal status-label glossary and confirmed recovery/correction paths."
+        "Current authenticated home/service screens, status-label glossary and confirmed recovery/correction paths."
       ],
       "missing_fees": [
         "No universal fee is claimed; service-specific payment evidence remains in the relevant service article."
@@ -210,13 +210,13 @@
         "The guides do not establish a general QMIS processing time."
       ],
       "missing_exceptions": [
-        "Confirm live behavior when registration email, password recovery, attachment or submission fails."
+        "Confirm live behavior when registration, sign-in, password recovery, attachment or submission fails."
       ],
       "open_conflicts": [],
       "pii_boundary": "Do not collect or store candidate names, index numbers, credentials, identity documents or personal records; provide generic guidance only.",
       "required_reviewer": "Accountable KNEC service owner must be assigned; no reviewer identity is inferred.",
       "approval_dependencies": [
-        "Confirm live-portal applicability of the documented historical screens.",
+        "Confirm authenticated home/service screens while preserving the verified current public labels.",
         "Obtain a current official status-label glossary.",
         "Record exact content-bound institutional approval."
       ],
@@ -289,12 +289,15 @@
         ]
       },
       "evidence_coverage": {
-        "claim_count": 8,
-        "supported_claims": 8,
+        "claim_count": 11,
+        "supported_claims": 11,
         "unresolved_claims": 0,
         "claim_types": [
           "orientation",
-          "step"
+          "step",
+          "timeline",
+          "exception",
+          "contact"
         ]
       },
       "missing_requirements": [
@@ -1777,15 +1780,16 @@
         ]
       },
       "evidence_coverage": {
-        "claim_count": 15,
+        "claim_count": 16,
         "supported_claims": 15,
-        "unresolved_claims": 0,
+        "unresolved_claims": 1,
         "claim_types": [
           "orientation",
           "requirement",
           "step",
           "exception",
           "fee",
+          "timeline",
           "contact"
         ]
       },
