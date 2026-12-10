@@ -3,6 +3,7 @@
 const SUPPORTED_NODE_TYPES = new Set([
   'menu',
   'knowledge_hook',
+  'intake_hook',
   'placeholder'
 ]);
 
@@ -89,6 +90,11 @@ function validateBasicNode(node) {
     throw new Error('Menu node description is invalid: ' + node.id);
   }
 
+  if ('prompt' in node &&
+      (typeof node.prompt !== 'string' || node.prompt.trim() === '' || node.prompt.length > 300)) {
+    throw new Error('Menu node prompt is invalid: ' + node.id);
+  }
+
   if (!SUPPORTED_NODE_TYPES.has(node.type)) {
     throw new Error(
       'Unsupported menu node type "' + node.type + '" for node: ' + node.id
@@ -120,6 +126,14 @@ function validateBasicNode(node) {
         'Knowledge hook cannot contain children: ' + node.id
       );
     }
+  }
+
+  if (node.type === 'intake_hook') {
+    if (!node.action || node.action.type !== 'feedback_intake' ||
+        !['complaint','feedback'].includes(node.action.submissionType)) {
+      throw new Error('Feedback intake hook requires a valid action: ' + node.id);
+    }
+    if ('children' in node) throw new Error('Feedback intake hook cannot contain children: ' + node.id);
   }
 
   if (node.type === 'placeholder') {

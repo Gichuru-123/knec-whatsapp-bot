@@ -29,7 +29,8 @@ class ConversationSessionStore {
     validateState(state);
     if (!Number.isInteger(expectedRevision) || expectedRevision < 0) throw new Error('INVALID_SESSION_REVISION');
     // Persist only the explicitly approved navigation fields, never arbitrary input.
-    const clean = { version: state.version, currentNodeId: state.currentNodeId, path: [...state.path], invalidAttempts: state.invalidAttempts };
+    const clean = { version: state.version, currentNodeId: state.currentNodeId, path: [...state.path],
+      invalidAttempts: state.invalidAttempts, workflow: state.workflow ? structuredClone(state.workflow) : null };
     try {
       let result;
       if (expectedRevision === 0) {
@@ -70,12 +71,22 @@ class ConversationSessionStore {
       const restarted = Boolean(row && !row.active);
       const current = row?.active ? row.state : null;
       if (current) validateState(current);
-      const outcome = await operation({ state: current, started, restarted });
+      const outcome = await operation({ state: current, started, restarted, client });
       if (!outcome || typeof outcome !== 'object') throw new Error();
       validateState(outcome.state);
       const encoded = JSON.stringify(outcome.response);
       if (!outcome.response || Array.isArray(outcome.response) || typeof outcome.response !== 'object' || encoded.length > 16000) throw new Error();
       if (typeof outcome.outboundBody !== 'string' || outcome.outboundBody.length < 1 || outcome.outboundBody.length > 1600) throw new Error();
+      const payload = outcome.outboundPayload || { kind: 'text', fallbackText: outcome.outboundBody };
+      const outboundMessages = outcome.outboundMessages || [payload];
+      if (!Array.isArray(outboundMessages) || outboundMessages.length < 1 || outboundMessages.length > 4 ||
+          outboundMessages[0]?.fallbackText !== outcome.outboundBody) throw new Error();
+      for (const message of outboundMessages) {
+        const encodedPayload = JSON.stringify(message);
+        if (!message || typeof message !== 'object' || Array.isArray(message) || encodedPayload.length > 16000 ||
+            typeof message.fallbackText !== 'string' || message.fallbackText.length < 1 || message.fallbackText.length > 1600) throw new Error();
+      }
+      if (outcome.routeToken !== undefined && (typeof outcome.routeToken !== 'string' || outcome.routeToken.length < 40 || outcome.routeToken.length > 200)) throw new Error();
       let revision;
       if (started) {
         const inserted = await client.query(`INSERT INTO conversation.sessions(conversation_id,state,expires_at)
@@ -89,8 +100,12 @@ class ConversationSessionStore {
       }
       await client.query(`INSERT INTO conversation.events(conversation_id,event_id,session_revision,response)
         VALUES($1,$2,$3,$4)`, [id, eventId, revision, outcome.response]);
-      await client.query(`INSERT INTO conversation.outbox(id,account_sid,conversation_id,event_id,session_revision,body)
-        VALUES($1,$2,$3,$4,$5,$6)`, [randomUUID(), accountSid, id, eventId, revision, outcome.outboundBody]);
+      for (let index = 0; index < outboundMessages.length; index += 1) {
+        const message = outboundMessages[index];
+        await client.query(`INSERT INTO conversation.outbox(id,account_sid,conversation_id,event_id,session_revision,body,payload,route_token,sequence_position,sequence_count)
+          VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [randomUUID(), accountSid, id, eventId, revision,
+          message.fallbackText, message, outcome.routeToken || null, index + 1, outboundMessages.length]);
+      }
       await client.query('COMMIT');
       return { duplicate: false, response: outcome.response, revision, started, restarted };
     } catch {
@@ -115,9 +130,22 @@ class ConversationSessionStore {
       await client.query(`UPDATE conversation.outbox SET state='uncertain',outcome='lease_expired',
         claim_owner=NULL,claim_token=NULL,lease_until=NULL
         WHERE state='sending' AND lease_until<=clock_timestamp()`);
-      const pending = await client.query(`SELECT id,conversation_id,event_id,session_revision,body
-        FROM conversation.outbox WHERE state='pending' AND eligible_at<=clock_timestamp()
-        ORDER BY created_at,id LIMIT 1 FOR UPDATE SKIP LOCKED`);
+      await client.query(`UPDATE conversation.outbox later SET state='failed',outcome='dependency_failed'
+        WHERE later.state='pending' AND EXISTS (
+          SELECT 1 FROM conversation.outbox earlier
+          WHERE earlier.conversation_id=later.conversation_id AND earlier.event_id=later.event_id
+            AND earlier.sequence_position<later.sequence_position AND earlier.state IN ('failed','uncertain')
+        )`);
+      const pending = await client.query(`SELECT candidate.id,candidate.account_sid,candidate.conversation_id,candidate.event_id,
+          candidate.session_revision,candidate.body,candidate.payload,candidate.route_token,candidate.created_at,
+          candidate.sequence_position,candidate.sequence_count
+        FROM conversation.outbox candidate
+        WHERE candidate.state='pending' AND candidate.eligible_at<=clock_timestamp() AND NOT EXISTS (
+          SELECT 1 FROM conversation.outbox earlier
+          WHERE earlier.conversation_id=candidate.conversation_id AND earlier.event_id=candidate.event_id
+            AND earlier.sequence_position<candidate.sequence_position AND earlier.state<>'accepted'
+        )
+        ORDER BY candidate.created_at,candidate.sequence_position,candidate.id LIMIT 1 FOR UPDATE OF candidate SKIP LOCKED`);
       if (!pending.rows.length) {
         await client.query('COMMIT');
         return null;
@@ -148,6 +176,20 @@ class ConversationSessionStore {
     } catch { throw databaseError(); }
   }
 
+  async isWithinOutboxLimit(claim, limit) {
+    if (!claim || typeof claim.conversation_id !== 'string' || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+      throw new Error('INVALID_OUTBOX_LIMIT');
+    }
+    try {
+      const { rows } = await this.pool.query(`SELECT count(*)::integer AS ordinal
+        FROM conversation.outbox
+        WHERE conversation_id=$1 AND (created_at,id) <= (
+          SELECT created_at,id FROM conversation.outbox WHERE id=$2
+        )`, [claim.conversation_id, claim.id]);
+      return rows.length === 1 && rows[0].ordinal <= limit;
+    } catch { throw databaseError(); }
+  }
+
   async finishOutbox(claim, result) {
     if (!result || !['accepted', 'failed', 'uncertain'].includes(result.kind)) throw new Error('INVALID_OUTBOX_RESULT');
     let client;
@@ -170,6 +212,11 @@ class ConversationSessionStore {
       await client.query(`UPDATE conversation.outbox SET state=$2,outcome=$2,provider_sid=$3,
         provider_status=$4,claim_owner=NULL,claim_token=NULL,lease_until=NULL WHERE id=$1`,
       [job.id, result.kind, providerSid, providerStatus]);
+      if (result.kind !== 'accepted') {
+        await client.query(`UPDATE conversation.outbox SET state='failed',outcome='dependency_failed'
+          WHERE conversation_id=$1 AND event_id=$2 AND sequence_position>$3 AND state='pending'`,
+        [job.conversation_id, job.event_id, job.sequence_position]);
+      }
       if (result.kind === 'accepted') await this.reconcileOutbox(client, job.account_sid, providerSid);
       await client.query('COMMIT');
     } catch {

@@ -6,6 +6,7 @@ const MessagingAdapter = require('./messagingAdapter');
 const MESSAGE_SID = /^(SM|MM)[\da-fA-F]{32}$/;
 const ADDRESS = /^whatsapp:\+[1-9]\d{0,14}$/;
 const STATUSES = new Set(['accepted', 'scheduled', 'canceled', 'queued', 'sending', 'sent', 'delivered', 'undelivered', 'failed', 'read']);
+const INTERACTIVE_SELECTION = /^nuru:(?:select:[a-z][a-z0-9.-]*|command:(?:back|main-menu|help)|intake:[a-z][a-z0-9-]*|knowledge:[a-z][a-z0-9-]*|knowledge-nav:[a-z][a-z0-9-]*:[a-z][a-z0-9-]*:(?:previous-topic|next|topics))$/;
 
 function failure(code, statusCode) {
   const error = new Error('Twilio offline operation failed.');
@@ -68,21 +69,41 @@ class TwilioWhatsAppAdapter extends MessagingAdapter {
     if (Number(body.NumMedia) > 0) return []; // No downloads, caption forwarding or automatic reply.
     if (typeof body.Body !== 'string') throw failure('TWILIO_INVALID_EVENT', 400);
     if (body.Body.length === 0) return [];
+    let selectionId;
+    if (body.ListId !== undefined || body.ListTitle !== undefined || body.ListDescription !== undefined) {
+      if (body.MessageType !== 'interactive' || typeof body.ListId !== 'string' || body.Body !== body.ListId ||
+          !INTERACTIVE_SELECTION.test(body.ListId) ||
+          typeof body.ListTitle !== 'string' || !body.ListTitle.trim() || body.ListTitle.length > 80 ||
+          typeof body.ListDescription !== 'string' || body.ListDescription.length > 200 ||
+          body.ButtonPayload !== undefined || body.ButtonText !== undefined || body.ButtonType !== undefined) {
+        throw failure('TWILIO_INVALID_EVENT', 400);
+      }
+      selectionId = body.ListId;
+    }
+    if (body.ButtonPayload !== undefined || body.ButtonText !== undefined || body.ButtonType !== undefined) {
+      if (typeof body.ButtonPayload !== 'string' || !INTERACTIVE_SELECTION.test(body.ButtonPayload) ||
+          typeof body.ButtonText !== 'string' || !body.ButtonText.trim() || (body.ButtonType !== undefined && body.ButtonType !== 'REPLY')) {
+        throw failure('TWILIO_INVALID_EVENT', 400);
+      }
+      selectionId = body.ButtonPayload;
+    }
     return [{
       messageId: body.MessageSid,
       senderPhone: body.From.slice('whatsapp:+'.length),
       timestamp: Math.floor(this.#now() / 1000),
       type: 'text',
       textBody: body.Body,
+      ...(selectionId ? { selectionId } : {}),
       rawProvider: 'twilio'
     }];
   }
 
   normalizeStatusCallback(body) {
     this.#identity(body);
+    const recipients = this.#settings.recipients || [this.#settings.recipient];
     if (typeof body.MessageStatus !== 'string' || !body.MessageStatus.trim() || body.MessageStatus.length > 64 ||
         (body.From !== undefined && body.From !== this.#settings.from) ||
-        (body.To !== undefined && body.To !== this.#settings.recipient)) throw failure('TWILIO_INVALID_EVENT', 400);
+        (body.To !== undefined && !(this.#settings.openSandboxParticipants === true ? ADDRESS.test(body.To) : recipients.includes(body.To)))) throw failure('TWILIO_INVALID_EVENT', 400);
     let errorCode;
     if (body.ErrorCode !== undefined && body.ErrorCode !== '') {
       if (typeof body.ErrorCode !== 'string' || !/^\d+$/.test(body.ErrorCode) || !Number.isSafeInteger(Number(body.ErrorCode))) throw failure('TWILIO_INVALID_EVENT', 400);
@@ -97,8 +118,9 @@ class TwilioWhatsAppAdapter extends MessagingAdapter {
   }
 
   async sendTextMessage(to, text) {
+    const recipients = this.#settings.recipients || [this.#settings.recipient];
     if (!this.#httpClient) throw failure('TWILIO_SEND_DISABLED');
-    if (typeof to !== 'string' || !ADDRESS.test(to) || to !== this.#settings.recipient ||
+    if (typeof to !== 'string' || !ADDRESS.test(to) || !recipients.includes(to) ||
         !ADDRESS.test(this.#settings.from) || typeof text !== 'string' || text.length === 0 || text.length > 1600) {
       throw failure('TWILIO_INVALID_OUTBOUND');
     }

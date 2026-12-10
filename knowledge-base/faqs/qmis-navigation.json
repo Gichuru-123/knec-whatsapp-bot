@@ -4,48 +4,155 @@
   "service_id": "qmis-navigation",
   "category": "faqs",
   "title": "QMIS Navigation and Status Guidance",
-  "description": "Draft public-service guidance; review questions must be resolved before publication.",
+  "description": "Current public QMIS access labels plus guide-based authenticated navigation and workflow information. Historical internal screens remain subject to live-portal confirmation.",
   "language": "en",
-  "version": "2.0.0",
+  "version": "3.1.0",
   "status": "draft",
   "verification_status": "source_checked",
   "visibility": "public",
-  "scope": {
-    "examinations": [
-      "all"
-    ],
-    "audiences": [
-      "all"
-    ],
-    "years": [
-      "all"
-    ]
-  },
-  "intents": [
-    "application status",
-    "qmis login"
-  ],
+  "scope": {"examinations": ["all"], "audiences": ["all"], "years": ["all"]},
+  "intents": ["application status", "qmis login", "qmis registration", "forgot qmis password", "qmis menu", "submit qmis query", "attach qmis documents"],
   "clarifying_questions": [
-    "Which service and examination does your question concern?"
+    "Do you need help accessing QMIS, submitting a query, or understanding how the guide says to track a submitted query?",
+    "Which QMIS service does your question concern?"
   ],
   "claims": [
     {
-      "id": "status",
-      "kind": "orientation",
-      "text": "The historical manual describes checking query progress through the QMIS Status function.",
+      "id": "purpose", "kind": "orientation",
+      "text": "The guides describe QMIS as KNEC's online system for clients to raise examination-related queries, attach relevant documents and track progress; KNEC staff use an internal module to receive, verify, validate and resolve them.",
       "evidence_status": "supported",
       "citations": [
-        {
-          "source_id": "qmis-manual-2018",
-          "source_sha256": "4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181",
-          "locator": "pp5-6 section2.2"
-        }
+        {"source_id": "qmis-manual-2018", "source_sha256": "4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181", "locator": "PDF p2 introductory paragraph"},
+        {"source_id": "qmis-external-2017", "source_sha256": "4c6a3f796aa72a0025c7aeae2cf7da792e4e1f9d2be40dff0c9d61a9692f966d", "locator": "PDF p3 sections 1.0-1.2"}
       ]
+    },
+    {
+      "id": "access-url", "kind": "step",
+      "text": "The September 2017 external manual instructs users to open a browser and enter https://qmis.knec.ac.ke. The 2018 guide displays the same QMIS host but prints an older http URL, so users should use the secure HTTPS address documented by the external manual.",
+      "evidence_status": "supported",
+      "citations": [
+        {"source_id": "qmis-external-2017", "source_sha256": "4c6a3f796aa72a0025c7aeae2cf7da792e4e1f9d2be40dff0c9d61a9692f966d", "locator": "PDF p3 sections 2.1-2.3"},
+        {"source_id": "qmis-manual-2018", "source_sha256": "4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181", "locator": "PDF p2 section 1.1"}
+      ]
+    },
+    {
+      "id": "current-public-login", "kind": "orientation",
+      "text": "The live public QMIS entry page inspected on 8 December 2026 is headed Online Services Portal. It shows Username / Email and Password fields, Forgot password?, Continue with eCitizen, Download User Manual and Register here. These observations apply to the public entry page only, not to screens inside an authenticated account.",
+      "evidence_status": "supported",
+      "citations": [
+        {"source_id": "qmis-live-login-2026", "source_sha256": "0f9d9c53d8e834476168752d1eb74260896c6ce79b2554cdfc39de3f446a8035", "locator": "Public sign-in page labels inspected 2026-12-08"}
+      ]
+    },
+    {
+      "id": "registration-fields", "kind": "requirement",
+      "text": "The live Create Account page inspected on 8 December 2026 requests Full name, Mobile number, Postal address, a selectable field, Email address and Confirm email address. The older guides identify the selectable field as Title/Designation and say credentials are sent to the supplied email, but those historical details were not tested by submitting the current form.",
+      "evidence_status": "supported",
+      "citations": [
+        {"source_id": "qmis-live-registration-2026", "source_sha256": "2426647496d01011274a36f191480f57c4487f2034d94589b29505dfc6161154", "locator": "Public Create Account form labels inspected 2026-12-08"},
+        {"source_id": "qmis-manual-2018", "source_sha256": "4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181", "locator": "PDF pp2-3 sections 1.2-1.3"},
+        {"source_id": "qmis-external-2017", "source_sha256": "4c6a3f796aa72a0025c7aeae2cf7da792e4e1f9d2be40dff0c9d61a9692f966d", "locator": "PDF pp3-4 sections 2.3.2-2.3.2.4"}
+      ]
+    },
+    {
+      "id": "login", "kind": "step",
+      "text": "The current public page accepts Username / Email and Password and also presents Continue with eCitizen. The older guides describe credentials delivered through email and a Log In control. The assistant may explain the available public routes but must never request, receive or enter a user's credentials.",
+      "evidence_status": "supported",
+      "citations": [
+        {"source_id": "qmis-live-login-2026", "source_sha256": "0f9d9c53d8e834476168752d1eb74260896c6ce79b2554cdfc39de3f446a8035", "locator": "Public sign-in page labels inspected 2026-12-08"},
+        {"source_id": "qmis-manual-2018", "source_sha256": "4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181", "locator": "PDF pp3-4 section 1.3"},
+        {"source_id": "qmis-external-2017", "source_sha256": "4c6a3f796aa72a0025c7aeae2cf7da792e4e1f9d2be40dff0c9d61a9692f966d", "locator": "PDF pp3-4 sections 2.3.1-2.3.2.4"}
+      ]
+    },
+    {
+      "id": "password-recovery", "kind": "step",
+      "text": "The live public page currently provides Forgot password? and a Reset Password panel asking for the registered email address. The older manual says recovery sends a new password by email; that delivery behavior was not tested and must not be promised from the public labels alone.",
+      "evidence_status": "supported",
+      "citations": [
+        {"source_id": "qmis-live-login-2026", "source_sha256": "0f9d9c53d8e834476168752d1eb74260896c6ce79b2554cdfc39de3f446a8035", "locator": "Forgot password and Reset Password labels inspected 2026-12-08"},
+        {"source_id": "qmis-external-2017", "source_sha256": "4c6a3f796aa72a0025c7aeae2cf7da792e4e1f9d2be40dff0c9d61a9692f966d", "locator": "PDF p4 sections 2.3.3-2.3.3.1"}
+      ]
+    },
+    {
+      "id": "home-menu", "kind": "orientation",
+      "text": "The 2018 guide's QMIS home-page screenshot shows Query, Status, Confirmation, Certification, Equation, Change Password and Logout controls.",
+      "evidence_status": "supported",
+      "citations": [{"source_id": "qmis-manual-2018", "source_sha256": "4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181", "locator": "PDF p4 Figure 3"}]
+    },
+    {
+      "id": "query-menu", "kind": "orientation",
+      "text": "The 2018 guide documents Query-menu options for Bio Data Amendment, Photo Amendment, Centre Name Amendment, Direct Recovery, Result Query and Payment Queries. It separately describes Confirmation of Results, Certification Letter and Equation of Certificates services.",
+      "evidence_status": "supported",
+      "citations": [{"source_id": "qmis-manual-2018", "source_sha256": "4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181", "locator": "PDF pp4-6 sections 2.1 and 2.4"}]
+    },
+    {
+      "id": "generic-submission", "kind": "step",
+      "text": "The 2018 guide says to open Query, select the specific query type, complete the displayed query details, attach the required supporting documents, select Submit, and check the resulting feedback for successful submission.",
+      "evidence_status": "supported",
+      "citations": [{"source_id": "qmis-manual-2018", "source_sha256": "4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181", "locator": "PDF pp4-5 sections 2.0-2.1, steps 1-4"}]
+    },
+    {
+      "id": "attachments", "kind": "step",
+      "text": "For the documented biodata, photo, payment and confirmation workflows, the external manual instructs users to choose each item from the Required List, choose the corresponding file, attach the required documents, and then submit. The exact required-document list depends on the selected service and must not be invented from the screenshots.",
+      "evidence_status": "supported",
+      "citations": [{"source_id": "qmis-external-2017", "source_sha256": "4c6a3f796aa72a0025c7aeae2cf7da792e4e1f9d2be40dff0c9d61a9692f966d", "locator": "PDF pp6-10 sections 3.1.8-3.1.9, 3.2.7-3.2.9 and 3.4.7-3.4.9"}]
+    },
+    {
+      "id": "biodata-screen", "kind": "step",
+      "text": "The external manual's Candidate Biodata Amendment sequence is: select the biodata query type; enter the candidate index number; select query type, examination, year and series; select Find; review the current examination details; enter the proposed name in the provided field; attach each required document; and submit.",
+      "evidence_status": "supported",
+      "citations": [{"source_id": "qmis-external-2017", "source_sha256": "4c6a3f796aa72a0025c7aeae2cf7da792e4e1f9d2be40dff0c9d61a9692f966d", "locator": "PDF pp5-6 sections 3.1.1-3.1.9"}]
+    },
+    {
+      "id": "photo-screen", "kind": "step",
+      "text": "The external manual's Candidate Photo Amendment sequence is: select Photo Amendment; enter the candidate index number; select examination, year and series; select Find; review the current photo; upload the correct photo in the New Photo area; attach each required document; and submit.",
+      "evidence_status": "supported",
+      "citations": [{"source_id": "qmis-external-2017", "source_sha256": "4c6a3f796aa72a0025c7aeae2cf7da792e4e1f9d2be40dff0c9d61a9692f966d", "locator": "PDF pp6-7 sections 3.2.1-3.2.9"}]
+    },
+    {
+      "id": "payment-screen", "kind": "step",
+      "text": "The external manual's Contracted Professionals payment-query screen documents National ID Number, examination, year, series, position worked, nature of query, amount expected, amount received, institution, query description and attachments. These fields are entered only in the official portal; the assistant must not collect them in WhatsApp.",
+      "evidence_status": "supported",
+      "citations": [{"source_id": "qmis-external-2017", "source_sha256": "4c6a3f796aa72a0025c7aeae2cf7da792e4e1f9d2be40dff0c9d61a9692f966d", "locator": "PDF pp7-8 sections 3.3.1-3.3.4 and Contracted Professionals screenshots"}]
+    },
+    {
+      "id": "confirmation-screen", "kind": "step",
+      "text": "The external manual's Results Confirmation sequence is: select Confirmation; enter the candidate index number; select examination and year, and series where applicable; select Find; review the generated candidate name; enter recipient details; attach each required document; and submit.",
+      "evidence_status": "supported",
+      "citations": [{"source_id": "qmis-external-2017", "source_sha256": "4c6a3f796aa72a0025c7aeae2cf7da792e4e1f9d2be40dff0c9d61a9692f966d", "locator": "PDF pp8-10 sections 3.4.1-3.4.9"}]
+    },
+    {
+      "id": "status-tracking", "kind": "step",
+      "text": "The guides document selecting Status from the home page and supplying query details such as examination, index number and examination year to monitor a submitted query. The guides show the lookup screen but do not provide a complete glossary for every possible status label.",
+      "evidence_status": "supported",
+      "citations": [
+        {"source_id": "qmis-manual-2018", "source_sha256": "4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181", "locator": "PDF pp5-6 section 2.2"},
+        {"source_id": "qmis-external-2017", "source_sha256": "4c6a3f796aa72a0025c7aeae2cf7da792e4e1f9d2be40dff0c9d61a9692f966d", "locator": "PDF p10 section 4.0 and Online Query Status screenshot"}
+      ]
+    },
+    {
+      "id": "post-verification-payment", "kind": "step",
+      "text": "The 2018 guide states that after documents are verified, KNEC sends a message indicating the amount to pay, pay-bill number and account number for the query. Users should follow the official portal or KNEC message and should not send payment details to the assistant.",
+      "evidence_status": "supported",
+      "citations": [{"source_id": "qmis-manual-2018", "source_sha256": "4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181", "locator": "PDF p5 Figure 4 payment note"}]
+    },
+    {
+      "id": "document-notification", "kind": "step",
+      "text": "The 2018 guide states that KNEC notifies clients through email and SMS when documents are ready for collection.",
+      "evidence_status": "supported",
+      "citations": [{"source_id": "qmis-manual-2018", "source_sha256": "4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181", "locator": "PDF p6 section 2.3"}]
+    },
+    {
+      "id": "credential-warning", "kind": "exception",
+      "text": "The 2018 guide states that usernames and passwords are confidential and must not be disclosed to a third party. It also instructs users to provide a valid email address and mobile number to receive feedback. The assistant must never request a password, OTP or login credential.",
+      "evidence_status": "supported",
+      "citations": [{"source_id": "qmis-manual-2018", "source_sha256": "4f67a0032187376ec74c7fcf5770735eafa7c13e7dee57e76796ddd19c56d181", "locator": "PDF p6 final NB warning"}]
     }
   ],
   "unresolved_questions": [
-    "Validate current public manual/UI without collecting account credentials.",
-    "This assistant cannot access individual application status."
+    "Current public sign-in and registration labels were inspected on 8 December 2026; confirm whether the authenticated QMIS home, service forms and screen sequence still use the labels documented in the 2017 and 2018 guides.",
+    "Confirm the current meaning of the selectable registration field and the outcome of each sign-in or password-reset route without collecting user credentials.",
+    "Obtain an official current glossary for live QMIS status labels; the inspected guides do not define every possible label.",
+    "The assistant provides generic navigation only and cannot access, inspect, approve or alter an individual application."
   ],
   "effective_from": null,
   "effective_to": null,

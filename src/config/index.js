@@ -3,7 +3,10 @@ const path = require('path');
 // A personal .env file is for running the app locally. Automated tests run with NODE_ENV=test
 // and never read it, so test results cannot depend on the developer's own machine or credentials.
 if (process.env.NODE_ENV !== 'test') {
-  require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') });
+  // Local startup must be reproducible even when the parent PowerShell window
+  // still contains values from an earlier run. The private .env file is the
+  // authoritative local runtime configuration; tests remain isolated above.
+  require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env'), override: true });
 }
 
 // Values that have appeared in this repository's code or examples. They are public, so they are
@@ -148,10 +151,24 @@ function validateConfig(env) {
   // 7. Rate Limit Configuration
   const rateLimitWindowMs = integerSetting('WEBHOOK_RATE_LIMIT_WINDOW_MS', 60000, 1000, 2147483647);
   const rateLimitMax = integerSetting('WEBHOOK_RATE_LIMIT_MAX', 100, 1);
+  const feedback = Object.freeze({
+    maxDescriptionLength: integerSetting('FEEDBACK_DESCRIPTION_MAX_LENGTH', 2000, 100, 2000),
+    dailyLimit: integerSetting('FEEDBACK_SUBMISSION_DAILY_LIMIT', 5, 1, 20),
+    privacyNoticeVersion: env.FEEDBACK_PRIVACY_NOTICE_VERSION || '2026-11-28-v1',
+    knowledgePreviewEnabled: env.KNOWLEDGE_SANDBOX_PREVIEW_ENABLED === 'true',
+    knowledgePreviewReviewers: Object.freeze([])
+  });
+  if (!['false','true'].includes(env.KNOWLEDGE_SANDBOX_PREVIEW_ENABLED || 'false')) {
+    errors.push('KNOWLEDGE_SANDBOX_PREVIEW_ENABLED must be false or true.');
+  }
+  if (!/^\d{4}-\d{2}-\d{2}-v[1-9]\d*$/.test(feedback.privacyNoticeVersion)) {
+    errors.push('Invalid FEEDBACK_PRIVACY_NOTICE_VERSION: expected YYYY-MM-DD-vN.');
+  }
 
   // Sandbox is explicit and isolated from the default offline protocol mode.
   let twilioSettings;
   let delivery;
+  let conversation;
   if (whatsappProvider === 'twilio') {
     const mode = env.TWILIO_MODE || 'offline';
     const sandbox = mode === 'sandbox' && nodeEnv === 'development';
@@ -180,6 +197,34 @@ function validateConfig(env) {
       }
     }
     const addressPattern = /^whatsapp:\+[1-9]\d{0,14}$/;
+    function recipientAllowlist() {
+      const raw = env.TWILIO_TEST_RECIPIENTS;
+      if (raw === undefined) return [required('TWILIO_TEST_RECIPIENT', addressPattern)];
+      if (typeof raw !== 'string' || !raw || raw !== raw.trim()) {
+        errors.push('Invalid TWILIO_TEST_RECIPIENTS: a non-empty comma-separated allowlist is required.');
+        return [];
+      }
+      const values = raw.split(',').map(value => value.trim());
+      if (values.length < 1 || values.length > 5 || values.some(value => !addressPattern.test(value)) || new Set(values).size !== values.length) {
+        errors.push('Invalid TWILIO_TEST_RECIPIENTS: provide 1 to 5 unique WhatsApp addresses.');
+      }
+      return values;
+    }
+    const recipients = recipientAllowlist();
+    let knowledgePreviewReviewers = [];
+    if (feedback.knowledgePreviewEnabled) {
+      const rawReviewers = env.KNOWLEDGE_SANDBOX_REVIEWERS;
+      if (typeof rawReviewers !== 'string' || !rawReviewers || rawReviewers !== rawReviewers.trim()) {
+        errors.push('KNOWLEDGE_SANDBOX_REVIEWERS is required when Sandbox preview is enabled.');
+      } else {
+        knowledgePreviewReviewers = rawReviewers.split(',').map(value => value.trim());
+        if (knowledgePreviewReviewers.length > 5 || knowledgePreviewReviewers.some(value => !addressPattern.test(value)) ||
+            new Set(knowledgePreviewReviewers).size !== knowledgePreviewReviewers.length ||
+            knowledgePreviewReviewers.some(value => !recipients.includes(value))) {
+          errors.push('KNOWLEDGE_SANDBOX_REVIEWERS must contain 1 to 5 unique configured test recipients.');
+        }
+      }
+    }
     const live = env.TWILIO_LIVE_SEND_ENABLED;
     if (!sandbox && live !== undefined && live !== 'false') errors.push('TWILIO_LIVE_SEND_ENABLED must be false outside Sandbox mode.');
     if (sandbox) {
@@ -192,18 +237,32 @@ function validateConfig(env) {
         version: integerSetting('TWILIO_CONVERSATION_KEY_VERSION', 1, 1),
         runId: required('TWILIO_SANDBOX_RUN_ID', /^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$/),
         maxAttempts: integerSetting('TWILIO_SANDBOX_MAX_ATTEMPTS', 0, 0, 10) });
+      const conversationEnabled = env.TWILIO_CONVERSATION_ENABLED === 'true';
+      if (!['false','true'].includes(env.TWILIO_CONVERSATION_ENABLED || 'false')) errors.push('TWILIO_CONVERSATION_ENABLED must be false or true.');
+      conversation = Object.freeze({ enabled: conversationEnabled,
+        ttlSeconds: integerSetting('TWILIO_CONVERSATION_TTL_SECONDS', 86400, 60, 2592000),
+        pollIntervalMs: integerSetting('TWILIO_CONVERSATION_POLL_MS', 1000, 100, 60000) });
     }
     twilioSettings = Object.freeze({
       mode,
       accountSid: required('TWILIO_ACCOUNT_SID', /^AC[\da-fA-F]{32}$/),
       authToken: required('TWILIO_AUTH_TOKEN'),
       from: required('TWILIO_WHATSAPP_FROM', addressPattern),
-      recipient: required('TWILIO_TEST_RECIPIENT', addressPattern),
+      recipient: recipients[0],
+      recipients: Object.freeze([...recipients]),
       inbound: Object.freeze(endpoint('TWILIO_INBOUND_WEBHOOK_URL', '/api/v1/webhook/twilio/whatsapp')),
       status: Object.freeze(endpoint('TWILIO_STATUS_CALLBACK_URL', '/api/v1/webhook/twilio/status')),
       timeoutMs: integerSetting('TWILIO_REQUEST_TIMEOUT_MS', 10000, 100, 30000),
-      liveSendEnabled: sandbox && live === 'true'
+      liveSendEnabled: sandbox && live === 'true',
+      openSandboxParticipants: sandbox && conversation?.enabled === true,
+      knowledgePreviewReviewers: Object.freeze([...knowledgePreviewReviewers])
     });
+    if (feedback.knowledgePreviewEnabled && !sandbox) {
+      errors.push('KNOWLEDGE_SANDBOX_PREVIEW_ENABLED is restricted to the development Twilio Sandbox.');
+    }
+  }
+  if (feedback.knowledgePreviewEnabled && whatsappProvider !== 'twilio') {
+    errors.push('KNOWLEDGE_SANDBOX_PREVIEW_ENABLED requires the development Twilio Sandbox.');
   }
 
   if (errors.length > 0) {
@@ -228,7 +287,9 @@ function validateConfig(env) {
     rateLimitWindowMs,
     rateLimitMax,
     twilio: twilioSettings,
-    delivery
+    delivery,
+    conversation,
+    feedback: Object.freeze({ ...feedback, knowledgePreviewReviewers: Object.freeze([...(twilioSettings?.knowledgePreviewReviewers || [])]) })
   };
 }
 

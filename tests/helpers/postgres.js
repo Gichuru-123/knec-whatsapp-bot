@@ -22,6 +22,7 @@ async function prepareDatabase() {
     try {
       await guard.query('DROP SCHEMA IF EXISTS delivery CASCADE');
       await guard.query('DROP SCHEMA IF EXISTS conversation CASCADE');
+      await guard.query('DROP SCHEMA IF EXISTS feedback CASCADE');
       await guard.query('DROP TABLE IF EXISTS public.knec_migrations');
       await migrate(pool);
     } catch (error) {
