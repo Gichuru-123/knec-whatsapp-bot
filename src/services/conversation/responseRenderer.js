@@ -115,7 +115,7 @@ function renderResponse(response) {
     const limits = content.limitations.slice(0, 2).map(value => `• ${clip(value, 220)}`).join('\n');
     const citations = content.citations.slice(0, 2).map(value => `• ${clip(value.title, 100)} — ${clip(value.locator, 100)}\n  ${clip(value.url, 140)}`).join('\n');
     const narrative = renderNarrative(content.narrative);
-    text = `✨ *KNEC NURU GUIDANCE*\n\n${content.section}\n*${content.title}*\n\n${narrative || claims || limits || 'The governed article does not currently establish information for this section.'}`;
+    text = `*THE KENYA NATIONAL EXAMINATIONS COUNCIL*\n\n${content.section}\n*${content.title}*\n\n${narrative || claims || limits || 'The governed article does not currently establish information for this section.'}`;
     if (!narrative && (content.claims.length > 2 || content.limitations.length > 2)) text += '\n\nℹ️ Additional governed evidence remains under review.';
     if (citations) text += `\n\n📚 *Recorded sources*\n${citations}`;
     text += '\n\nℹ️ _Time-sensitive requirements should be confirmed against the cited KNEC source._';

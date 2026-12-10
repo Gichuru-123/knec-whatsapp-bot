@@ -83,7 +83,8 @@ test('Biodata journey exposes documented process, evidence and unresolved limita
   const fees = service.transition('@knowledge:fees-timelines', menu.state);
   assert.ok(fees.response.content.limitations.length >= 1);
   const renderedFees = renderOutbound(fees.response).fallbackText;
-  assert.match(renderedFees, /KNEC NURU GUIDANCE/);
+  assert.match(renderedFees, /THE KENYA NATIONAL EXAMINATIONS COUNCIL/);
+  assert.doesNotMatch(renderedFees, /KNEC NURU GUIDANCE/);
   assert.match(renderedFees, /Time-sensitive requirements should be confirmed/i);
   assert.doesNotMatch(renderedFees, /sandbox\s+source\s+preview|not\s+official\s+publication/i);
 });
