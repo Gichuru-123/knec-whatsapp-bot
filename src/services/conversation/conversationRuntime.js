@@ -57,7 +57,11 @@ class ConversationRuntime {
     const result = await this.service.process({ conversationId, eventId,
       accountSid: this.accountSid,
       routeToken: sealRecipient({ secret: this.#secret, accountSid: this.accountSid, recipient: body.From }),
-      knowledgePreviewAuthorized: this.knowledgePreviewReviewers.has(body.From),
+      // In an explicitly open development Sandbox, Sandbox membership is the
+      // preview boundary.  The service still remains fail-closed outside
+      // Sandbox mode because the preview transition is only constructed when
+      // knowledge preview is enabled in that isolated runtime.
+      knowledgePreviewAuthorized: this.openParticipants || this.knowledgePreviewReviewers.has(body.From),
       input: messages[0].selectionId ? { selectionId: messages[0].selectionId } : messages[0].textBody });
     return { supported: true, duplicate: result.duplicate, sessionRevision: result.session.revision };
   }
